@@ -1,0 +1,236 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  Globe,
+  Eye,
+  Paintbrush,
+  Layout,
+  ExternalLink,
+  Settings,
+  FileText,
+  Users,
+  TrendingUp,
+  Plus,
+  Trash2,
+  Loader2,
+} from "lucide-react";
+import { clsx } from "clsx";
+import { useWebsitePages, useWebsiteStats, useWebsiteLeads, useCreateWebsitePage, useDeleteWebsitePage } from "@/lib/hooks/useWebsite";
+import { useAuth } from "@/lib/hooks/useAuth";
+import { formatRelativeTime } from "@/lib/utils/format";
+import LoadingSkeleton from "@/components/ui/LoadingSkeleton";
+import EmptyState from "@/components/ui/EmptyState";
+import Modal from "@/components/ui/Modal";
+
+export default function SiteInternetPage() {
+  const { companyId, company } = useAuth();
+  const { data: pages = [], isLoading } = useWebsitePages();
+  const { data: stats } = useWebsiteStats();
+  const { data: leads = [] } = useWebsiteLeads();
+  const createPage = useCreateWebsitePage();
+  const deletePage = useDeleteWebsitePage();
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [newPageTitle, setNewPageTitle] = useState("");
+  const [newPageSlug, setNewPageSlug] = useState("");
+
+  const siteUrl = company?.name
+    ? `${company.name.toLowerCase().replace(/\s+/g, "-")}.probuild.be`
+    : "votre-site.probuild.be";
+
+  const handleCreatePage = () => {
+    if (!newPageTitle.trim() || !companyId) return;
+    const slug = newPageSlug.trim() || newPageTitle.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+    createPage.mutate(
+      { company_id: companyId, title: newPageTitle, slug, status: "draft" },
+      {
+        onSuccess: () => {
+          setNewPageTitle("");
+          setNewPageSlug("");
+          setShowCreateModal(false);
+        },
+      }
+    );
+  };
+
+  const publishedCount = (pages as any[]).filter((p: any) => p.status === "published").length;
+
+  const siteStats = [
+    { label: "Pages publiées", value: String(publishedCount), icon: FileText, color: "text-blue-400 bg-blue-500/10" },
+    { label: "Pages total", value: String(stats?.totalPages ?? pages.length), icon: Layout, color: "text-green-400 bg-green-500/10" },
+    { label: "Demandes de contact", value: String(stats?.totalLeads ?? leads.length), icon: Users, color: "text-purple-400 bg-purple-500/10" },
+    { label: "Taux de conversion", value: leads.length > 0 ? `${((leads.length / Math.max(1, publishedCount)) * 10).toFixed(1)}%` : "—", icon: TrendingUp, color: "text-orange-400 bg-orange-500/10" },
+  ];
+
+  return (
+    <div className="space-y-6 animate-fadeIn">
+      {/* Site Preview */}
+      <div className="glass-card p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="text-sm font-semibold text-white">Votre site internet</h3>
+            <p className="text-xs text-slate-500 mt-0.5">{siteUrl}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button className="btn-secondary">
+              <Paintbrush className="w-4 h-4" />
+              Personnaliser
+            </button>
+            <button className="btn-primary">
+              <ExternalLink className="w-4 h-4" />
+              Voir le site
+            </button>
+          </div>
+        </div>
+        <div className="bg-dashboard-bg rounded-xl border border-dashboard-border overflow-hidden">
+          <div className="h-8 bg-sidebar-bg flex items-center px-3 gap-2 border-b border-dashboard-border">
+            <div className="flex gap-1.5">
+              <div className="w-3 h-3 rounded-full bg-red-500/60" />
+              <div className="w-3 h-3 rounded-full bg-yellow-500/60" />
+              <div className="w-3 h-3 rounded-full bg-green-500/60" />
+            </div>
+            <div className="flex-1 mx-8">
+              <div className="bg-dashboard-card rounded-md px-3 py-1 text-[10px] text-slate-500 text-center">
+                {siteUrl}
+              </div>
+            </div>
+          </div>
+          <div className="h-48 flex items-center justify-center bg-gradient-to-br from-dashboard-card to-dashboard-bg">
+            <div className="text-center">
+              <Globe className="w-12 h-12 text-accent-blue/30 mx-auto mb-3" />
+              <p className="text-sm text-slate-400">Aperçu de votre site</p>
+              <p className="text-xs text-slate-600 mt-1">Cliquez pour personnaliser</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-4 gap-4">
+        {siteStats.map((stat) => (
+          <div key={stat.label} className="glass-card p-4">
+            <div className="flex items-center gap-3">
+              <div className={clsx("w-10 h-10 rounded-xl flex items-center justify-center", stat.color)}>
+                <stat.icon className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xl font-bold text-white">{stat.value}</p>
+                <p className="text-xs text-slate-500">{stat.label}</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Pages */}
+      {isLoading ? (
+        <LoadingSkeleton variant="table" count={5} />
+      ) : (pages as any[]).length === 0 ? (
+        <EmptyState
+          icon={Globe}
+          title="Aucune page"
+          description="Créez votre première page pour commencer votre site internet."
+          action={{ label: "Créer une page", onClick: () => setShowCreateModal(true), icon: Plus }}
+        />
+      ) : (
+        <div className="glass-card overflow-hidden">
+          <div className="flex items-center justify-between p-6 border-b border-dashboard-border">
+            <h3 className="text-sm font-semibold text-white">Pages du site</h3>
+            <button className="btn-secondary text-xs" onClick={() => setShowCreateModal(true)}>
+              <Layout className="w-4 h-4" />
+              Ajouter une page
+            </button>
+          </div>
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-dashboard-border">
+                <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Page</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Slug</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Statut</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Dernière modification</th>
+                <th className="px-6 py-3"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {(pages as any[]).map((page: any) => (
+                <tr key={page.id} className="table-row group cursor-pointer">
+                  <td className="px-6 py-3">
+                    <span className="text-sm font-medium text-white group-hover:text-accent-blue transition-colors">
+                      {page.title}
+                    </span>
+                  </td>
+                  <td className="px-6 py-3">
+                    <span className="text-xs text-slate-500 font-mono">/{page.slug}</span>
+                  </td>
+                  <td className="px-6 py-3">
+                    <span className={page.status === "published" ? "badge-green" : "badge-orange"}>
+                      {page.status === "published" ? "Publiée" : "Brouillon"}
+                    </span>
+                  </td>
+                  <td className="px-6 py-3">
+                    <span className="text-sm text-slate-500">
+                      {page.updated_at ? formatRelativeTime(page.updated_at) : "—"}
+                    </span>
+                  </td>
+                  <td className="px-6 py-3">
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white">
+                        <Settings className="w-4 h-4" />
+                      </button>
+                      <button
+                        className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-red-400"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (confirm("Supprimer cette page ?")) deletePage.mutate(page.id);
+                        }}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Create Page Modal */}
+      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title="Nouvelle page" size="md">
+        <div className="p-6 space-y-4">
+          <div>
+            <label className="text-xs font-medium text-slate-400 mb-1.5 block">Titre de la page</label>
+            <input
+              type="text"
+              className="input-field"
+              value={newPageTitle}
+              onChange={(e) => setNewPageTitle(e.target.value)}
+              placeholder="Page d'accueil"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-slate-400 mb-1.5 block">Slug (URL)</label>
+            <input
+              type="text"
+              className="input-field"
+              value={newPageSlug}
+              onChange={(e) => setNewPageSlug(e.target.value)}
+              placeholder="accueil (auto-généré si vide)"
+            />
+          </div>
+          <div className="flex justify-end gap-3">
+            <button className="btn-secondary" onClick={() => setShowCreateModal(false)}>Annuler</button>
+            <button
+              className="btn-primary"
+              onClick={handleCreatePage}
+              disabled={!newPageTitle.trim() || createPage.isPending}
+            >
+              {createPage.isPending ? <><Loader2 className="w-4 h-4 animate-spin" /> Création...</> : "Créer"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

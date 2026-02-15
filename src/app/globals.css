@@ -1,0 +1,166 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --bg-primary: #111318;
+  --bg-secondary: #1a1d28;
+  --bg-tertiary: #252836;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-blue: #3b82f6;
+  --accent-purple: #8b5cf6;
+  --accent-green: #22c55e;
+  --accent-orange: #f59e0b;
+  --accent-red: #ef4444;
+  --border-color: #1e2235;
+  --sidebar-width: 72px;
+  --sidebar-expanded: 260px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+/* Scrollbar styles */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bg-tertiary);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #353849;
+}
+
+/* Custom utility classes */
+@layer utilities {
+  .glass-card {
+    @apply bg-dashboard-card/80 backdrop-blur-xl border border-dashboard-border rounded-2xl;
+  }
+
+  .glass-card-hover {
+    @apply glass-card hover:bg-dashboard-cardHover hover:border-accent-blue/20 transition-all duration-300;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-accent-blue to-accent-purple bg-clip-text text-transparent;
+  }
+
+  .stat-card {
+    @apply glass-card p-5 relative overflow-hidden;
+  }
+
+  .sidebar-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium
+           text-slate-400 hover:text-white hover:bg-sidebar-hover
+           transition-all duration-200 cursor-pointer;
+  }
+
+  .sidebar-item-active {
+    @apply sidebar-item text-white bg-accent-blue/10 border border-accent-blue/20;
+  }
+
+  .btn-primary {
+    @apply px-4 py-2 bg-accent-blue hover:bg-blue-600 text-white rounded-xl
+           font-medium text-sm transition-all duration-200 flex items-center gap-2;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 bg-dashboard-card hover:bg-dashboard-cardHover text-slate-300
+           border border-dashboard-border rounded-xl font-medium text-sm
+           transition-all duration-200 flex items-center gap-2;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-2.5 bg-dashboard-card border border-dashboard-border rounded-xl
+           text-white placeholder-slate-500 text-sm focus:outline-none focus:border-accent-blue/50
+           focus:ring-1 focus:ring-accent-blue/20 transition-all duration-200;
+  }
+
+  .input-field-sm {
+    @apply w-full px-2.5 py-1.5 bg-dashboard-card border border-dashboard-border rounded-lg
+           text-white placeholder-slate-600 text-xs focus:outline-none focus:border-accent-blue/50
+           focus:ring-1 focus:ring-accent-blue/20 transition-all duration-200;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold;
+  }
+
+  .badge-blue {
+    @apply badge bg-accent-blue/10 text-accent-blue;
+  }
+
+  .badge-green {
+    @apply badge bg-accent-green/10 text-accent-green;
+  }
+
+  .badge-orange {
+    @apply badge bg-accent-orange/10 text-accent-orange;
+  }
+
+  .badge-red {
+    @apply badge bg-accent-red/10 text-accent-red;
+  }
+
+  .badge-purple {
+    @apply badge bg-accent-purple/10 text-accent-purple;
+  }
+
+  .table-row {
+    @apply border-b border-dashboard-border/50 hover:bg-dashboard-card/50 transition-colors;
+  }
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 5px rgba(59, 130, 246, 0.3); }
+  50% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.6); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.5s ease-out forwards;
+}
+
+.animate-slideIn {
+  animation: slideIn 0.4s ease-out forwards;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s infinite;
+}
