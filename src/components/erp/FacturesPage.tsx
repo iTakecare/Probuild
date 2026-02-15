@@ -79,6 +79,10 @@ export default function FacturesPage() {
   ];
 
   const openEmailModal = (facture: any) => {
+    if (facture?.architect_required && facture?.architect_status !== "approved") {
+      toast.error("Validation architecte requise avant envoi");
+      return;
+    }
     const clientEmail = facture.client?.email || "";
     setEmailTo(clientEmail);
     setEmailSubject(`Facture ${facture.reference || ""}`);
@@ -255,6 +259,7 @@ export default function FacturesPage() {
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Montant</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Pay\u00e9</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Architecte</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">\u00c9ch\u00e9ance</th>
                   <th className="px-6 py-4"></th>
                 </tr>
@@ -309,6 +314,32 @@ export default function FacturesPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
+                        {facture.architect_required ? (
+                          <span
+                            className={clsx(
+                              "text-[10px] font-bold px-2 py-0.5 rounded-full",
+                              facture.architect_status === "approved"
+                                ? "bg-green-500/10 text-green-400"
+                                : facture.architect_status === "rejected"
+                                ? "bg-red-500/10 text-red-400"
+                                : facture.architect_status === "pending"
+                                ? "bg-orange-500/10 text-orange-400"
+                                : "bg-slate-500/10 text-slate-400"
+                            )}
+                          >
+                            {facture.architect_status === "approved"
+                              ? "Approuvee"
+                              : facture.architect_status === "rejected"
+                              ? "Rejetee"
+                              : facture.architect_status === "pending"
+                              ? "En attente"
+                              : "Requise"}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-600">—</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
                         <span className="text-sm text-slate-500">
                           {facture.due_date ? formatDate(facture.due_date) : "\u2014"}
                         </span>
@@ -342,6 +373,7 @@ export default function FacturesPage() {
                               e.stopPropagation();
                               openEmailModal(facture);
                             }}
+                            disabled={facture?.architect_required && facture?.architect_status !== "approved"}
                           >
                             <Send className="w-4 h-4" />
                           </button>

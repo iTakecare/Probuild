@@ -10,6 +10,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import Pagination from "@/components/ui/Pagination";
 import Modal from "@/components/ui/Modal";
 import { useSuppliers, useCreateSupplier, useDeleteSupplier } from "@/lib/hooks/useSuppliers";
+import SousTraitantsConsultationsTab from "@/components/modules/SousTraitantsConsultationsTab";
 
 const tabs = [
   { id: "annuaire", label: "Annuaire" },
@@ -293,13 +294,7 @@ export default function SousTraitantsPage() {
       )}
 
       {activeTab === "consultations" && (
-        <div className="glass-card p-10 text-center text-slate-500">
-          <p className="text-sm font-medium text-slate-300">Module en cours d&apos;integration</p>
-          <p className="text-xs mt-2 max-w-xl mx-auto">
-            Cette page va permettre: selection lot, ajout documents, envoi lien securise vers le portail sous-traitant,
-            et suivi des offres (comparatif automatique dans le module Analyse devis).
-          </p>
-        </div>
+        <SousTraitantsConsultationsTab />
       )}
     </div>
   );

@@ -11,12 +11,16 @@ import {
   Loader2,
   Send,
   Download,
+  ShieldCheck,
+  FileCode2,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useClients } from "@/lib/hooks/useClients";
+import { useProjects } from "@/lib/hooks/useChantiers";
+import { useArchitectPortals } from "@/lib/hooks/useArchitectPortals";
 import {
   useFacture,
   useCreateFacture,
@@ -74,6 +78,8 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
   const router = useRouter();
   const { companyId, user } = useAuth();
   const { data: clientsData } = useClients({ limit: 200 });
+  const { data: projectsData, isLoading: loadingProjects } = useProjects({ limit: 200 });
+  const { data: architectPortals = [], isLoading: loadingArchitectPortals } = useArchitectPortals();
   const { data: existingFacture, isLoading: loadingFacture } = useFacture(factureId);
   const supabase = createClient();
 
@@ -95,6 +101,15 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
   const [conditions, setConditions] = useState("");
   const [internalNotes, setInternalNotes] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [projectId, setProjectId] = useState<string>("");
+
+  // Architect validation (gating email/peppol)
+  const [architectRequired, setArchitectRequired] = useState(false);
+  const [architectPortalId, setArchitectPortalId] = useState<string>("");
+  const [architectStatus, setArchitectStatus] = useState<string>("none");
+  const [architectValidatedBy, setArchitectValidatedBy] = useState<string>("");
+  const [architectValidatedAt, setArchitectValidatedAt] = useState<string>("");
+  const [architectComment, setArchitectComment] = useState<string>("");
 
   // Line items
   const [items, setItems] = useState<LineItem[]>([
@@ -102,6 +117,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
   ]);
 
   const [saving, setSaving] = useState(false);
+  const [sendingPeppol, setSendingPeppol] = useState(false);
 
   // Load existing facture data
   useEffect(() => {
@@ -109,6 +125,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
       const f = existingFacture as any;
       setFactureType(f.type || "facture");
       setClientId(f.client_id || "");
+      setProjectId(f.project_id || "");
       setSubject(f.subject || "");
       setDescription(f.description || "");
       setTvaRate(f.tva_rate ?? 21);
@@ -116,6 +133,13 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
       setNotes(f.notes || "");
       setConditions(f.conditions || "");
       setInternalNotes(f.internal_notes || "");
+
+      setArchitectRequired(!!f.architect_required);
+      setArchitectPortalId(f.architect_portal_id || "");
+      setArchitectStatus(f.architect_status || (f.architect_required ? "pending" : "none"));
+      setArchitectValidatedBy(f.architect_validated_by || "");
+      setArchitectValidatedAt(f.architect_validated_at || "");
+      setArchitectComment(f.architect_comment || "");
 
       if (f.items && f.items.length > 0) {
         const sortedItems = [...f.items].sort((a: any, b: any) => a.position - b.position);
@@ -202,6 +226,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
           id: factureId,
           data: {
             client_id: clientId || null,
+            project_id: projectId || null,
             type: factureType,
             subject,
             description: description || null,
@@ -217,6 +242,13 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
             notes: notes || null,
             conditions: conditions || null,
             internal_notes: internalNotes || null,
+
+            architect_required: architectRequired,
+            architect_portal_id: architectRequired ? (architectPortalId || null) : null,
+            architect_status: architectRequired ? (architectStatus && architectStatus !== "none" ? architectStatus : "pending") : "none",
+            architect_validated_at: architectRequired && (architectStatus === "approved" || architectStatus === "rejected") ? (architectValidatedAt || null) : null,
+            architect_validated_by: architectRequired && (architectStatus === "approved" || architectStatus === "rejected") ? (architectValidatedBy || null) : null,
+            architect_comment: architectRequired && (architectStatus === "approved" || architectStatus === "rejected") ? (architectComment || null) : null,
           },
         });
 
@@ -264,6 +296,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
           company_id: companyId,
           reference,
           client_id: clientId || null,
+          project_id: projectId || null,
           type: factureType,
           subject,
           description: description || null,
@@ -283,6 +316,10 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
           conditions: conditions || null,
           internal_notes: internalNotes || null,
           created_by: user?.id || null,
+
+          architect_required: architectRequired,
+          architect_portal_id: architectRequired ? (architectPortalId || null) : null,
+          architect_status: architectRequired ? "pending" : "none",
         });
 
         // Add line items
@@ -352,6 +389,35 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
                 <Download className="w-4 h-4" />
                 T\u00E9l\u00E9charger
               </button>
+              <button
+                onClick={() => window.open(`/api/peppol/facture/${factureId}/xml?download=true`, "_blank")}
+                className="btn-secondary text-sm"
+                title="Exporter UBL (XML)"
+              >
+                <FileCode2 className="w-4 h-4" />
+                Exporter UBL
+              </button>
+              <button
+                onClick={async () => {
+                  setSendingPeppol(true);
+                  try {
+                    const res = await fetch(`/api/peppol/facture/${factureId}/send`, { method: "POST" });
+                    const json = await res.json();
+                    if (!res.ok) throw new Error(json.error || "Erreur");
+                    toast.success("Transmission Peppol envoyee (mock)");
+                  } catch (e: any) {
+                    toast.error(e?.message || "Erreur Peppol");
+                  } finally {
+                    setSendingPeppol(false);
+                  }
+                }}
+                className={clsx("btn-primary text-sm", sendingPeppol ? "opacity-80" : "")}
+                disabled={sendingPeppol}
+                title="Envoyer via Peppol (provider mock)"
+              >
+                {sendingPeppol ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                Envoyer Peppol
+              </button>
             </>
           )}
           <button
@@ -420,6 +486,28 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
 
               <div>
                 <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                  Chantier (optionnel)
+                </label>
+                {loadingProjects ? (
+                  <div className="h-10 rounded-xl bg-dashboard-card border border-dashboard-border animate-pulse" />
+                ) : (
+                  <select
+                    value={projectId}
+                    onChange={(e) => setProjectId(e.target.value)}
+                    className="input-field w-full"
+                  >
+                    <option value="">Aucun chantier</option>
+                    {(projectsData?.data || []).map((p: any) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1.5">
                   Taux de TVA
                 </label>
                 <select
@@ -477,6 +565,129 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
                 />
               </div>
             </div>
+          </div>
+
+          {/* Architect validation */}
+          <div className="glass-card p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-accent-blue/10 flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5 text-accent-blue" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Validation architecte</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Option: bloquer l&apos;envoi email et l&apos;envoi Peppol tant que l&apos;architecte n&apos;a pas approuve la facture.
+                  </p>
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={architectRequired}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setArchitectRequired(checked);
+                    if (!checked) {
+                      setArchitectStatus("none");
+                      setArchitectPortalId("");
+                      setArchitectValidatedAt("");
+                      setArchitectValidatedBy("");
+                      setArchitectComment("");
+                    } else {
+                      if (!architectStatus || architectStatus === "none") setArchitectStatus("pending");
+                    }
+                  }}
+                />
+                Validation requise
+              </label>
+            </div>
+
+            {architectRequired ? (
+              <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4 items-end">
+                <div className="lg:col-span-2">
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5">Portail architecte</label>
+                  {loadingArchitectPortals ? (
+                    <div className="h-10 rounded-xl bg-dashboard-card border border-dashboard-border animate-pulse" />
+                  ) : (
+                    <select
+                      value={architectPortalId}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setArchitectPortalId(next);
+                        // Any change should re-trigger validation
+                        if (next && architectStatus !== "pending") {
+                          setArchitectStatus("pending");
+                          setArchitectValidatedAt("");
+                          setArchitectValidatedBy("");
+                          setArchitectComment("");
+                        }
+                      }}
+                      className="input-field w-full"
+                    >
+                      <option value="">Selectionner...</option>
+                      {(architectPortals as any[]).map((p: any) => (
+                        <option key={p.id} value={p.id}>
+                          {p.architect_name || "Architecte"}{p.project?.name ? ` • ${p.project.name}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <p className="text-[10px] text-slate-600 mt-1">
+                    Conseil: creez un portail dans &quot;Portail Architecte&quot; et assignez-le ici.
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5">Statut</label>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={clsx(
+                        "text-xs font-bold px-2 py-1 rounded-full",
+                        architectStatus === "approved"
+                          ? "bg-green-500/10 text-green-400"
+                          : architectStatus === "rejected"
+                          ? "bg-red-500/10 text-red-400"
+                          : architectStatus === "pending"
+                          ? "bg-orange-500/10 text-orange-400"
+                          : "bg-slate-500/10 text-slate-400"
+                      )}
+                    >
+                      {architectStatus === "approved"
+                        ? "Approuvee"
+                        : architectStatus === "rejected"
+                        ? "Rejetee"
+                        : architectStatus === "pending"
+                        ? "En attente"
+                        : "Aucune"}
+                    </span>
+                    {architectPortalId ? (
+                      <button
+                        className="btn-secondary text-xs"
+                        type="button"
+                        onClick={() => {
+                          const portal = (architectPortals as any[]).find((p: any) => p.id === architectPortalId);
+                          const token = portal?.access_token;
+                          if (!token) {
+                            toast.error("Token du portail introuvable");
+                            return;
+                          }
+                          window.open(`/portal/architecte/${token}`, "_blank");
+                        }}
+                      >
+                        Ouvrir portail
+                      </button>
+                    ) : null}
+                  </div>
+                  {architectComment ? (
+                    <p className="text-[11px] text-slate-500 mt-2">
+                      Commentaire: <span className="text-slate-300">{architectComment}</span>
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-600 mt-4">Aucune validation requise.</p>
+            )}
           </div>
 
           {/* Line items — same structure as devis */}

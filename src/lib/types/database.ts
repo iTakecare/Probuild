@@ -511,6 +511,12 @@ export interface Database {
           subject: string;
           description: string | null;
           status: string;
+          architect_required: boolean;
+          architect_status: string;
+          architect_validated_at: string | null;
+          architect_validated_by: string | null;
+          architect_comment: string | null;
+          architect_portal_id: string | null;
           issue_date: string;
           due_date: string | null;
           subtotal: number;
@@ -543,6 +549,12 @@ export interface Database {
           subject: string;
           description?: string | null;
           status?: string;
+          architect_required?: boolean;
+          architect_status?: string;
+          architect_validated_at?: string | null;
+          architect_validated_by?: string | null;
+          architect_comment?: string | null;
+          architect_portal_id?: string | null;
           issue_date?: string;
           due_date?: string | null;
           subtotal?: number;
@@ -568,6 +580,12 @@ export interface Database {
           subject?: string;
           description?: string | null;
           status?: string;
+          architect_required?: boolean;
+          architect_status?: string;
+          architect_validated_at?: string | null;
+          architect_validated_by?: string | null;
+          architect_comment?: string | null;
+          architect_portal_id?: string | null;
           due_date?: string | null;
           subtotal?: number;
           discount_percent?: number;
@@ -1104,6 +1122,299 @@ export interface Database {
         };
         Relationships: [];
       };
+      subcontractor_consultations: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string;
+          lot_id: string;
+          title: string;
+          message: string | null;
+          status: string;
+          due_date: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id: string;
+          lot_id: string;
+          title: string;
+          message?: string | null;
+          status?: string;
+          due_date?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          project_id?: string;
+          lot_id?: string;
+          title?: string;
+          message?: string | null;
+          status?: string;
+          due_date?: string | null;
+          created_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      subcontractor_consultation_documents: {
+        Row: {
+          id: string;
+          consultation_id: string;
+          document_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          consultation_id: string;
+          document_id: string;
+          created_at?: string;
+        };
+        Update: {};
+        Relationships: [];
+      };
+      subcontractor_invitations: {
+        Row: {
+          id: string;
+          company_id: string;
+          consultation_id: string;
+          supplier_id: string;
+          access_token: string;
+          status: string;
+          sent_at: string | null;
+          last_visited_at: string | null;
+          response_submitted_at: string | null;
+          expires_at: string | null;
+          settings: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          consultation_id: string;
+          supplier_id: string;
+          access_token?: string;
+          status?: string;
+          sent_at?: string | null;
+          last_visited_at?: string | null;
+          response_submitted_at?: string | null;
+          expires_at?: string | null;
+          settings?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: string;
+          sent_at?: string | null;
+          last_visited_at?: string | null;
+          response_submitted_at?: string | null;
+          expires_at?: string | null;
+          settings?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      subcontractor_offers: {
+        Row: {
+          id: string;
+          company_id: string;
+          consultation_id: string;
+          invitation_id: string;
+          supplier_id: string;
+          project_id: string;
+          lot_id: string;
+          document_id: string | null;
+          currency: string;
+          amount_ht: number | null;
+          amount_tva: number | null;
+          amount_ttc: number | null;
+          notes: string | null;
+          ai_summary: string | null;
+          ai_extracted: Json;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          consultation_id: string;
+          invitation_id: string;
+          supplier_id: string;
+          project_id: string;
+          lot_id: string;
+          document_id?: string | null;
+          currency?: string;
+          amount_ht?: number | null;
+          amount_tva?: number | null;
+          amount_ttc?: number | null;
+          notes?: string | null;
+          ai_summary?: string | null;
+          ai_extracted?: Json;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          document_id?: string | null;
+          currency?: string;
+          amount_ht?: number | null;
+          amount_tva?: number | null;
+          amount_ttc?: number | null;
+          notes?: string | null;
+          ai_summary?: string | null;
+          ai_extracted?: Json;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      subcontractor_messages: {
+        Row: {
+          id: string;
+          company_id: string;
+          consultation_id: string;
+          invitation_id: string;
+          sender_type: string;
+          sender_name: string | null;
+          content: string;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          consultation_id: string;
+          invitation_id: string;
+          sender_type: string;
+          sender_name?: string | null;
+          content: string;
+          is_read?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          is_read?: boolean;
+        };
+        Relationships: [];
+      };
+      architect_portals: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string | null;
+          architect_name: string | null;
+          email: string | null;
+          access_token: string;
+          status: string;
+          last_visited_at: string | null;
+          visit_count: number;
+          settings: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id?: string | null;
+          architect_name?: string | null;
+          email?: string | null;
+          access_token?: string;
+          status?: string;
+          last_visited_at?: string | null;
+          visit_count?: number;
+          settings?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          project_id?: string | null;
+          architect_name?: string | null;
+          email?: string | null;
+          status?: string;
+          last_visited_at?: string | null;
+          visit_count?: number;
+          settings?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      architect_validations: {
+        Row: {
+          id: string;
+          company_id: string;
+          project_id: string | null;
+          facture_id: string | null;
+          portal_id: string | null;
+          status: string;
+          comment: string | null;
+          validated_by: string | null;
+          validated_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          project_id?: string | null;
+          facture_id?: string | null;
+          portal_id?: string | null;
+          status: string;
+          comment?: string | null;
+          validated_by?: string | null;
+          validated_at?: string;
+          created_at?: string;
+        };
+        Update: {};
+        Relationships: [];
+      };
+      peppol_transmissions: {
+        Row: {
+          id: string;
+          company_id: string;
+          facture_id: string;
+          provider: string;
+          status: string;
+          xml_path: string | null;
+          xml_url: string | null;
+          message_id: string | null;
+          request_payload: Json;
+          response_payload: Json;
+          error_message: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          facture_id: string;
+          provider?: string;
+          status?: string;
+          xml_path?: string | null;
+          xml_url?: string | null;
+          message_id?: string | null;
+          request_payload?: Json;
+          response_payload?: Json;
+          error_message?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          provider?: string;
+          status?: string;
+          xml_path?: string | null;
+          xml_url?: string | null;
+          message_id?: string | null;
+          request_payload?: Json;
+          response_payload?: Json;
+          error_message?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       reference_sequences: {
         Row: {
           id: string;
@@ -1209,3 +1520,14 @@ export type WebsiteLead = Database["public"]["Tables"]["website_leads"]["Row"];
 export type Report = Database["public"]["Tables"]["reports"]["Row"];
 export type EmailTemplate = Database["public"]["Tables"]["email_templates"]["Row"];
 export type Supplier = Database["public"]["Tables"]["suppliers"]["Row"];
+
+export type SubcontractorConsultation = Database["public"]["Tables"]["subcontractor_consultations"]["Row"];
+export type SubcontractorConsultationDocument = Database["public"]["Tables"]["subcontractor_consultation_documents"]["Row"];
+export type SubcontractorInvitation = Database["public"]["Tables"]["subcontractor_invitations"]["Row"];
+export type SubcontractorOffer = Database["public"]["Tables"]["subcontractor_offers"]["Row"];
+export type SubcontractorMessage = Database["public"]["Tables"]["subcontractor_messages"]["Row"];
+
+export type ArchitectPortal = Database["public"]["Tables"]["architect_portals"]["Row"];
+export type ArchitectValidation = Database["public"]["Tables"]["architect_validations"]["Row"];
+
+export type PeppolTransmission = Database["public"]["Tables"]["peppol_transmissions"]["Row"];

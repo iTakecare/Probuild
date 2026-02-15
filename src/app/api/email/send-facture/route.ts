@@ -26,6 +26,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Facture not found" }, { status: 404 });
     }
 
+    // Gating: architect validation required before sending
+    if ((facture as any).architect_required && (facture as any).architect_status !== "approved") {
+      return NextResponse.json(
+        { error: "Validation architecte requise avant envoi" },
+        { status: 409 }
+      );
+    }
+
     // Fetch facture items
     const { data: items } = await supabaseAdmin
       .from("facture_items")

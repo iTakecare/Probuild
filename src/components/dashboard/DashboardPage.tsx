@@ -39,6 +39,8 @@ export default function DashboardPage() {
   const margeGlobale = financialStats?.margin || 0;
   const projetsARisque = insights?.projectsAtRisk?.length || 0;
   const retards = insights?.overdueTasks?.length || 0;
+  const validationsEnAttente = insights?.architectPendingCount || 0;
+  const consultationsEnRetard = insights?.subcontractorOverdueCount || 0;
 
   // Formatage CA
   const formatCA = (amount: number) => {
@@ -78,6 +80,26 @@ export default function DashboardPage() {
                 </>
               )}
             </p>
+            {(validationsEnAttente > 0 || consultationsEnRetard > 0) && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {validationsEnAttente > 0 && (
+                  <Link
+                    href="/portail-architecte"
+                    className="text-xs font-semibold px-3 py-1 rounded-full bg-orange-500/10 text-orange-300 border border-orange-500/10 hover:border-orange-500/30 transition-colors"
+                  >
+                    {validationsEnAttente} validation{validationsEnAttente > 1 ? "s" : ""} architecte en attente
+                  </Link>
+                )}
+                {consultationsEnRetard > 0 && (
+                  <Link
+                    href="/sous-traitants"
+                    className="text-xs font-semibold px-3 py-1 rounded-full bg-red-500/10 text-red-300 border border-red-500/10 hover:border-red-500/30 transition-colors"
+                  >
+                    {consultationsEnRetard} consultation{consultationsEnRetard > 1 ? "s" : ""} sous-traitant en retard
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500">

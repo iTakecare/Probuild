@@ -20,13 +20,30 @@ export type DashboardInsights = {
     due_date: string | null;
     priority: string;
   }>;
+  architectPending: Array<{
+    id: string;
+    reference: string;
+    project_id: string | null;
+    total_ttc: number;
+    created_at: string;
+  }>;
+  subcontractorOverdue: Array<{
+    id: string;
+    title: string;
+    project_id: string;
+    lot_id: string;
+    due_date: string | null;
+    status: string;
+  }>;
+  architectPendingCount: number;
+  subcontractorOverdueCount: number;
   urgentCount: number;
 };
 
 export async function getDashboardInsights(companyId: string): Promise<DashboardInsights> {
   const today = new Date().toISOString().slice(0, 10);
 
-  const [projectsResult, tasksResult] = await Promise.all([
+  const [projectsResult, tasksResult, architectResult, subcResult] = await Promise.all([
     supabase
       .from("projects")
       .select("id, name, status, end_date, budget, spent, progress")
@@ -42,10 +59,29 @@ export async function getDashboardInsights(companyId: string): Promise<Dashboard
       .neq("status", "done")
       .order("due_date", { ascending: true })
       .limit(50),
+    supabase
+      .from("factures")
+      .select("id, reference, project_id, total_ttc, created_at")
+      .eq("company_id", companyId)
+      .eq("architect_required", true)
+      .eq("architect_status", "pending")
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("subcontractor_consultations")
+      .select("id, title, project_id, lot_id, due_date, status")
+      .eq("company_id", companyId)
+      .eq("status", "sent")
+      .not("due_date", "is", null)
+      .lt("due_date", today)
+      .order("due_date", { ascending: true })
+      .limit(20),
   ]);
 
   if (projectsResult.error) throw projectsResult.error;
   if (tasksResult.error) throw tasksResult.error;
+  if (architectResult.error) throw architectResult.error;
+  if (subcResult.error) throw subcResult.error;
 
   const projects = (projectsResult.data || []) as any[];
   const overdueTasks = (tasksResult.data || []).map((t: any) => ({
@@ -54,6 +90,23 @@ export async function getDashboardInsights(companyId: string): Promise<Dashboard
     project_id: t.project_id,
     due_date: t.due_date,
     priority: t.priority,
+  }));
+
+  const architectPending = (architectResult.data || []).map((f: any) => ({
+    id: f.id,
+    reference: f.reference,
+    project_id: f.project_id,
+    total_ttc: Number(f.total_ttc || 0),
+    created_at: f.created_at,
+  }));
+
+  const subcontractorOverdue = (subcResult.data || []).map((c: any) => ({
+    id: c.id,
+    title: c.title,
+    project_id: c.project_id,
+    lot_id: c.lot_id,
+    due_date: c.due_date,
+    status: c.status,
   }));
 
   const projectsAtRisk = projects
@@ -89,11 +142,17 @@ export async function getDashboardInsights(companyId: string): Promise<Dashboard
     .slice(0, 8);
 
   const urgentCount = projectsAtRisk.length + overdueTasks.length;
+  const architectPendingCount = architectPending.length;
+  const subcontractorOverdueCount = subcontractorOverdue.length;
+  const totalUrgentCount = urgentCount + architectPendingCount + subcontractorOverdueCount;
 
   return {
     projectsAtRisk,
     overdueTasks,
-    urgentCount,
+    architectPending,
+    subcontractorOverdue,
+    architectPendingCount,
+    subcontractorOverdueCount,
+    urgentCount: totalUrgentCount,
   };
 }
-
