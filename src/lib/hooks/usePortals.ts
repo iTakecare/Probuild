@@ -49,7 +49,13 @@ export function useCreatePortal() {
 export function useUpdatePortal() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: { status?: string } }) => updatePortal(id, data),
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: { status?: string; project_id?: string | null; expires_at?: string | null; settings?: Record<string, unknown> };
+    }) => updatePortal(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["portals"] });
     },

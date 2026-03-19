@@ -144,7 +144,7 @@ export default function CRMPage() {
             <button
               className={clsx(
                 "px-3 py-2 text-xs font-medium transition-all",
-                view === "list" ? "bg-accent-blue text-white" : "text-slate-400 hover:text-white"
+                view === "list" ? "bg-accent-blue text-on-accent" : "text-slate-400 hover:text-white"
               )}
               onClick={() => setView("list")}
             >
@@ -153,7 +153,7 @@ export default function CRMPage() {
             <button
               className={clsx(
                 "px-3 py-2 text-xs font-medium transition-all",
-                view === "pipeline" ? "bg-accent-blue text-white" : "text-slate-400 hover:text-white"
+                view === "pipeline" ? "bg-accent-blue text-on-accent" : "text-slate-400 hover:text-white"
               )}
               onClick={() => setView("pipeline")}
             >

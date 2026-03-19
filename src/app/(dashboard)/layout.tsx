@@ -3,7 +3,7 @@ import { Toaster } from "react-hot-toast";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-dashboard-bg">
+    <div className="pb-ui flex min-h-screen bg-dashboard-bg">
       <Sidebar />
       <main className="flex-1 ml-[260px] transition-all duration-300">
         {children}
@@ -13,9 +13,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         toastOptions={{
           duration: 4000,
           style: {
-            background: "#1a1f2e",
-            color: "#e2e8f0",
-            border: "1px solid rgba(255,255,255,0.06)",
+            background: "rgb(var(--bg-secondary))",
+            color: "rgb(var(--text-primary))",
+            border: "1px solid rgb(var(--bg-tertiary))",
             borderRadius: "12px",
             fontSize: "14px",
           },

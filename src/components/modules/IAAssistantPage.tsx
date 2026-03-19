@@ -17,6 +17,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { useQuery } from "@tanstack/react-query";
 import { useConversations, useConversation, useCreateConversation, useSendMessage } from "@/lib/hooks/useAI";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { formatRelativeTime, getInitials } from "@/lib/utils/format";
@@ -42,6 +43,17 @@ export default function IAAssistantPage() {
   const createConversation = useCreateConversation();
   const sendMessage = useSendMessage();
 
+  const { data: aiStatus } = useQuery({
+    queryKey: ["ai", "status"],
+    queryFn: async () => {
+      const res = await fetch("/api/ai/status", { method: "GET" });
+      return (await res.json()) as any;
+    },
+    staleTime: 60_000,
+  });
+
+  const aiEnabled = Boolean(aiStatus?.enabled);
+
   const userInitials = profile
     ? getInitials(profile.first_name || "", profile.last_name || "")
     : "U";
@@ -62,6 +74,19 @@ export default function IAAssistantPage() {
     setInput("");
 
     try {
+      if (!aiEnabled) {
+        setLocalMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content:
+              "IA désactivée: la clé serveur ANTHROPIC_API_KEY n'est pas configurée. Configurez-la pour activer l'assistant (Paramètres serveur).",
+            timestamp: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
+          },
+        ]);
+        return;
+      }
+
       let conversationId = activeConversationId;
 
       if (!conversationId) {
@@ -92,7 +117,7 @@ export default function IAAssistantPage() {
         ...prev,
         {
           role: "assistant",
-          content: "Désolé, une erreur s'est produite. Veuillez réessayer.",
+          content: "Désolé, une erreur s'est produite. Vérifiez la configuration IA et réessayez.",
           timestamp: new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
@@ -131,8 +156,10 @@ export default function IAAssistantPage() {
               Nouvelle conversation
             </button>
             <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-xs text-green-400">En ligne</span>
+              <div className={clsx("w-2 h-2 rounded-full", aiEnabled ? "bg-green-500 animate-pulse" : "bg-orange-500")} />
+              <span className={clsx("text-xs", aiEnabled ? "text-green-400" : "text-orange-300")}>
+                {aiEnabled ? "En ligne" : "Désactivé"}
+              </span>
             </div>
           </div>
         </div>

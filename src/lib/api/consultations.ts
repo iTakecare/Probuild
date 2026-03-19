@@ -5,13 +5,14 @@ const supabase = createClient();
 
 export type ConsultationFilters = {
   project_id?: string;
+  lot_id?: string;
   status?: string;
   page?: number;
   limit?: number;
 };
 
 export async function getConsultations(companyId: string, filters: ConsultationFilters = {}): Promise<PaginatedResult<any>> {
-  const { project_id, status, page = 1, limit = 20 } = filters;
+  const { project_id, lot_id, status, page = 1, limit = 20 } = filters;
 
   let query = supabase
     .from("subcontractor_consultations")
@@ -23,6 +24,7 @@ export async function getConsultations(companyId: string, filters: ConsultationF
     .order("created_at", { ascending: false });
 
   if (project_id) query = query.eq("project_id", project_id);
+  if (lot_id) query = query.eq("lot_id", lot_id);
   if (status) query = query.eq("status", status);
 
   query = query.range((page - 1) * limit, page * limit - 1);
@@ -141,4 +143,3 @@ export async function sendConsultationInvitations(consultationId: string) {
     .eq("id", consultationId);
   if (cError) throw cError;
 }
-

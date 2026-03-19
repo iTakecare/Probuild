@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Upload, FileText, Plus, Save, Loader2, Ruler, ArrowUpRight } from "lucide-react";
+import { Upload, FileText, Plus, Save, Loader2, Ruler, ArrowUpRight, Download } from "lucide-react";
 import toast from "react-hot-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useProjects } from "@/lib/hooks/useChantiers";
+import { useProjectLots } from "@/lib/hooks/useLots";
 import { useDocuments, useUploadDocument } from "@/lib/hooks/useDocuments";
 import { useCreateReport } from "@/lib/hooks/useReports";
+import { createClient } from "@/lib/supabase/client";
 import { formatDate } from "@/lib/utils/format";
 import LoadingSkeleton from "@/components/ui/LoadingSkeleton";
 
@@ -17,6 +20,7 @@ type Measure = {
   unit: MeasureUnit;
   value: number;
   round_up: boolean;
+  lot_id?: string;
 };
 
 function roundUp(value: number, unit: MeasureUnit) {
@@ -25,15 +29,29 @@ function roundUp(value: number, unit: MeasureUnit) {
   return Math.ceil(value / step) * step;
 }
 
+function downloadText(filename: string, text: string, mime: string) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 export default function MetreIAPage() {
   const { companyId, user } = useAuth();
-  const { data: projectsData, isLoading: loadingProjects } = useProjects({ limit: 200 });
-  const uploadDocument = useUploadDocument();
-  const createReport = useCreateReport();
-
+  const queryClient = useQueryClient();
   const [projectId, setProjectId] = useState("");
   const [scale, setScale] = useState("1:50");
   const [measures, setMeasures] = useState<Measure[]>([]);
+
+  const { data: projectsData, isLoading: loadingProjects } = useProjects({ limit: 200 });
+  const { data: lots = [] } = useProjectLots(projectId || undefined);
+  const uploadDocument = useUploadDocument();
+  const createReport = useCreateReport();
 
   const { data: planDocsData, isLoading: loadingPlans } = useDocuments({
     project_id: projectId || undefined,
@@ -51,7 +69,7 @@ export default function MetreIAPage() {
   const plans = planDocsData?.data || [];
 
   const addMeasure = () => {
-    setMeasures((prev) => [...prev, { label: "", unit: "m2", value: 0, round_up: true }]);
+    setMeasures((prev) => [...prev, { label: "", unit: "m2", value: 0, round_up: true, lot_id: "" }]);
   };
 
   const updateMeasure = (idx: number, patch: Partial<Measure>) => {
@@ -94,6 +112,7 @@ export default function MetreIAPage() {
         ...m,
         label: m.label.trim(),
         value: Number(m.value) || 0,
+        lot_id: m.lot_id || "",
       }))
       .filter((m) => m.label.length > 0);
 
@@ -102,13 +121,15 @@ export default function MetreIAPage() {
       return;
     }
 
+    const enriched = cleaned.map((m) => ({
+      ...m,
+      computed: m.round_up ? roundUp(m.value, m.unit) : m.value,
+    }));
+
     const content = {
       module: "metre_ia",
       scale,
-      measures: cleaned.map((m) => ({
-        ...m,
-        computed: m.round_up ? roundUp(m.value, m.unit) : m.value,
-      })),
+      measures: enriched,
       plans: plans.map((p: any) => ({ id: p.id, name: p.name, file_url: p.file_url })),
       generated_at: new Date().toISOString(),
     };
@@ -121,10 +142,97 @@ export default function MetreIAPage() {
         type: "technique",
         content,
       });
-      toast.success("Métré enregistré dans les rapports");
+      toast.success("Métré enregistré");
+
+      // Feed lots (project_phases.metre) for measures that are assigned to a lot.
+      const byLot = new Map<string, any[]>();
+      enriched.forEach((m) => {
+        if (!m.lot_id) return;
+        const list = byLot.get(m.lot_id) || [];
+        list.push(m);
+        byLot.set(m.lot_id, list);
+      });
+
+      if (byLot.size > 0) {
+        const supabase = createClient();
+        const generated_at = new Date().toISOString();
+        const lotUpdates = Array.from(byLot.entries()).map(async ([lotId, lotMeasures]) => {
+          const payload = {
+            module: "metre_ia",
+            scale,
+            generated_at,
+            plans: plans.map((p: any) => ({ id: p.id, name: p.name, file_url: p.file_url })),
+            measures: lotMeasures,
+          };
+
+          const { error } = await supabase
+            .from("project_phases")
+            .update({ metre: payload as any })
+            .eq("id", lotId);
+          if (error) throw error;
+        });
+
+        try {
+          await Promise.all(lotUpdates);
+          queryClient.invalidateQueries({ queryKey: ["lots", "project", projectId] });
+          queryClient.invalidateQueries({ queryKey: ["projects"] });
+          toast.success("Lots mis à jour (métré)");
+        } catch (e: any) {
+          console.warn("Metre lots update failed:", e);
+          toast.error("Métré enregistré, mais mise à jour des lots impossible");
+        }
+      }
     } catch (e: any) {
       toast.error(e?.message || "Erreur lors de l'enregistrement");
     }
+  };
+
+  const exportCsv = () => {
+    if (!projectId) {
+      toast.error("Sélectionnez un chantier");
+      return;
+    }
+
+    const cleaned = measures
+      .map((m) => ({
+        ...m,
+        label: m.label.trim(),
+        value: Number(m.value) || 0,
+        lot_id: m.lot_id || "",
+      }))
+      .filter((m) => m.label.length > 0);
+
+    if (cleaned.length === 0) {
+      toast.error("Aucune mesure à exporter");
+      return;
+    }
+
+    const rows = cleaned.map((m) => {
+      const computed = m.round_up ? roundUp(m.value, m.unit) : m.value;
+      const lotName = (lots as any[]).find((l: any) => l.id === m.lot_id)?.name || "";
+      return {
+        label: m.label,
+        unit: m.unit,
+        value: m.value,
+        computed,
+        round_up: m.round_up ? "1" : "0",
+        lot: lotName,
+      };
+    });
+
+    const header = ["label", "unit", "value", "computed", "round_up", "lot"];
+    const csv = [header.join(";")]
+      .concat(
+        rows.map((r) =>
+          header
+            .map((k) => String((r as any)[k] ?? "").replaceAll(";", ","))
+            .join(";")
+        )
+      )
+      .join("\n");
+
+    const name = selectedProject?.name ? selectedProject.name.replaceAll("/", "-") : "chantier";
+    downloadText(`metre-${name}-${new Date().toISOString().slice(0, 10)}.csv`, csv, "text/csv;charset=utf-8");
   };
 
   return (
@@ -195,6 +303,10 @@ export default function MetreIAPage() {
                 disabled={uploadDocument.isPending}
               />
             </label>
+            <button className="btn-secondary text-xs" onClick={exportCsv} disabled={!projectId || measures.length === 0}>
+              <Download className="w-4 h-4" />
+              Export CSV
+            </button>
             <button className="btn-primary text-xs" onClick={handleSaveReport} disabled={createReport.isPending}>
               {createReport.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Enregistrer
@@ -264,13 +376,28 @@ export default function MetreIAPage() {
               const computed = m.round_up ? roundUp(m.value, m.unit) : m.value;
               return (
                 <div key={idx} className="grid grid-cols-12 gap-2 items-center p-3 rounded-xl bg-dashboard-card border border-dashboard-border">
-                  <div className="col-span-5">
+                  <div className="col-span-4">
                     <input
                       value={m.label}
                       onChange={(e) => updateMeasure(idx, { label: e.target.value })}
                       placeholder="Ex: Surface carrelage SDB"
                       className="input-field w-full text-xs"
                     />
+                  </div>
+                  <div className="col-span-3">
+                    <select
+                      value={m.lot_id || ""}
+                      onChange={(e) => updateMeasure(idx, { lot_id: e.target.value })}
+                      className="input-field w-full text-xs"
+                      disabled={!projectId}
+                    >
+                      <option value="">Lot (optionnel)</option>
+                      {(lots as any[]).map((l: any) => (
+                        <option key={l.id} value={l.id}>
+                          {l.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div className="col-span-2">
                     <select
@@ -293,25 +420,23 @@ export default function MetreIAPage() {
                       min={0}
                     />
                   </div>
-                  <div className="col-span-2 flex items-center gap-2">
+                  <div className="col-span-1 flex items-center justify-center">
                     <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={m.round_up}
                         onChange={(e) => updateMeasure(idx, { round_up: e.target.checked })}
                       />
-                      Arrondir
+                      <span className="hidden lg:inline">Arrondir</span>
                     </label>
                   </div>
-                  <div className="col-span-1 text-right">
-                    <button className="text-xs text-slate-400 hover:text-red-400" onClick={() => removeMeasure(idx)}>
-                      Suppr.
-                    </button>
-                  </div>
-                  <div className="col-span-12">
+                  <div className="col-span-12 flex items-center justify-between gap-3">
                     <p className="text-[11px] text-slate-600">
                       Valeur calculee: <span className="text-slate-300 font-semibold">{computed.toFixed(1)}</span> {m.unit}
                     </p>
+                    <button className="text-xs text-slate-400 hover:text-red-400" onClick={() => removeMeasure(idx)}>
+                      Suppr.
+                    </button>
                   </div>
                 </div>
               );

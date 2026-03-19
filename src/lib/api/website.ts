@@ -30,6 +30,8 @@ export async function createWebsitePage(input: {
   title: string;
   slug: string;
   content?: Record<string, unknown>;
+  meta_title?: string | null;
+  meta_description?: string | null;
   status?: string;
   order_index?: number;
 }) {
@@ -52,6 +54,8 @@ export async function updateWebsitePage(id: string, input: {
   title?: string;
   slug?: string;
   content?: Record<string, unknown>;
+  meta_title?: string | null;
+  meta_description?: string | null;
   status?: string;
   order_index?: number;
 }) {
@@ -96,7 +100,7 @@ export async function getWebsiteStats(companyId: string) {
 
   return {
     totalPages: pagesResult.count || 0,
-    publishedPages: (pagesResult.data || []).filter((p: any) => p.status === "published").length,
+    publishedPages: (pagesResult.data || []).filter((p: any) => p.status === "publiee").length,
     totalLeads: leadsResult.count || 0,
   };
 }

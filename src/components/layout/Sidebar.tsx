@@ -155,7 +155,7 @@ export default function Sidebar() {
                           className={clsx(
                             "text-[10px] font-bold px-2 py-0.5 rounded-full",
                             isActive(item.href)
-                              ? "bg-accent-blue text-white"
+                              ? "bg-accent-blue text-on-accent"
                               : "bg-sidebar-hover text-slate-400"
                           )}
                         >

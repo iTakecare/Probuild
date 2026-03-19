@@ -6,13 +6,13 @@ const supabase = createClient();
 export async function getPortals(companyId: string) {
   const { data, error } = await supabase
     .from("client_portals")
-    .select("*, client:clients(first_name, last_name, company_name), project:projects(name)")
+    .select("*, client:clients(first_name, last_name, company_name, email), project:projects(name)")
     .eq("company_id", companyId)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
   return (data || []) as unknown as (ClientPortal & {
-    client: { first_name: string; last_name: string; company_name: string | null } | null;
+    client: { first_name: string; last_name: string; company_name: string | null; email: string | null } | null;
     project: { name: string } | null;
   })[];
 }
@@ -32,14 +32,21 @@ export async function createPortal(data: {
   company_id: string;
   client_id: string;
   project_id?: string | null;
-  access_token?: string;
   status?: string;
+  expires_at?: string | null;
+  settings?: Record<string, unknown>;
 }) {
-  // Generate a random access token
-  const token = data.access_token || crypto.randomUUID().replace(/-/g, "").substring(0, 16);
+  const insertData: any = {
+    company_id: data.company_id,
+    client_id: data.client_id,
+    project_id: data.project_id ?? null,
+    status: data.status ?? "actif",
+    expires_at: data.expires_at ?? null,
+    ...(data.settings ? { settings: data.settings as unknown as import("@/lib/types/database").Json } : {}),
+  };
   const { data: portal, error } = await supabase
     .from("client_portals")
-    .insert({ ...data, access_token: token })
+    .insert(insertData)
     .select()
     .single();
 
@@ -47,10 +54,18 @@ export async function createPortal(data: {
   return portal as ClientPortal;
 }
 
-export async function updatePortal(id: string, data: { status?: string }) {
+export async function updatePortal(
+  id: string,
+  data: { status?: string; project_id?: string | null; expires_at?: string | null; settings?: Record<string, unknown> }
+) {
+  const { settings, ...rest } = data;
+  const payload: any = {
+    ...rest,
+    ...(settings ? { settings: settings as unknown as import("@/lib/types/database").Json } : {}),
+  };
   const { data: portal, error } = await supabase
     .from("client_portals")
-    .update(data)
+    .update(payload)
     .eq("id", id)
     .select()
     .single();
@@ -97,14 +112,14 @@ export async function getPortalStats(companyId: string) {
   const stats = {
     total: 0,
     actif: 0,
-    inactif: 0,
+    suspendu: 0,
     expire: 0,
   };
 
   (data || []).forEach((p: any) => {
     stats.total++;
     if (p.status === "actif") stats.actif++;
-    else if (p.status === "inactif") stats.inactif++;
+    else if (p.status === "suspendu") stats.suspendu++;
     else if (p.status === "expire") stats.expire++;
   });
 

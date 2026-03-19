@@ -312,6 +312,7 @@ export interface Database {
           progress: number;
           budget: number;
           spent: number;
+          metre: Json;
           created_at: string;
           updated_at: string;
         };
@@ -327,6 +328,7 @@ export interface Database {
           progress?: number;
           budget?: number;
           spent?: number;
+          metre?: Json;
         };
         Update: {
           name?: string;
@@ -338,6 +340,7 @@ export interface Database {
           progress?: number;
           budget?: number;
           spent?: number;
+          metre?: Json;
         };
         Relationships: [];
       };

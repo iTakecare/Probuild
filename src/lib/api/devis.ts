@@ -36,7 +36,7 @@ export async function getDevisList(
 export async function getDevis(id: string) {
   const { data, error } = await supabase
     .from("devis")
-    .select("*, client:clients(*), items:devis_items(*))")
+    .select("*, client:clients(*), items:devis_items(*)")
     .eq("id", id)
     .single();
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -51,6 +51,13 @@ export default function ChantierForm() {
   const [endDate, setEndDate] = useState("");
   const [budget, setBudget] = useState(0);
   const [saving, setSaving] = useState(false);
+
+  // Prefill client on create (e.g. from CRM client detail)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const cid = new URLSearchParams(window.location.search).get("client_id");
+    if (cid && !clientId) setClientId(cid);
+  }, [clientId]);
 
   const handleSave = async () => {
     if (!companyId) return;

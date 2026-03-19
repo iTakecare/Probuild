@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ClipboardCheck, Plus, Loader2, FileText, Trash2 } from "lucide-react";
+import { ClipboardCheck, Plus, Loader2, FileText, Trash2, ExternalLink } from "lucide-react";
 import toast from "react-hot-toast";
 import { useProjects } from "@/lib/hooks/useChantiers";
 import { useReports, useCreateReport } from "@/lib/hooks/useReports";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { formatDate } from "@/lib/utils/format";
 import LoadingSkeleton from "@/components/ui/LoadingSkeleton";
+import SignaturePad from "@/components/ui/SignaturePad";
 
 type Reserve = {
   description: string;
@@ -39,6 +40,7 @@ export default function ReceptionPage() {
   const [pvDate, setPvDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [signedBy, setSignedBy] = useState("");
   const [reserves, setReserves] = useState<Reserve[]>([]);
+  const [signature, setSignature] = useState<string | null>(null);
 
   const addReserve = () => setReserves((prev) => [...prev, { description: "", severity: "mineure" }]);
   const removeReserve = (idx: number) => setReserves((prev) => prev.filter((_, i) => i !== idx));
@@ -64,6 +66,8 @@ export default function ReceptionPage() {
       module: "reception",
       pv_date: pvDate,
       signed_by: signedBy || null,
+      signature_data_url: signature || null,
+      signed_at: signature ? new Date().toISOString() : null,
       reserves: cleaned,
       generated_at: new Date().toISOString(),
     };
@@ -79,6 +83,7 @@ export default function ReceptionPage() {
       toast.success("PV enregistre");
       setSignedBy("");
       setReserves([]);
+      setSignature(null);
     } catch (e: any) {
       toast.error(e?.message || "Erreur lors de l'enregistrement");
     }
@@ -95,7 +100,7 @@ export default function ReceptionPage() {
             <h2 className="text-sm font-semibold text-white">Cloturer proprement</h2>
             <p className="text-xs text-slate-400 mt-1 max-w-3xl">
               Generation du PV, gestion des reserves et preparation DIU. La signature electronique peut etre ajoutee
-              ensuite (workflow portail client/architecte).
+              via une signature simple in-app (ou workflow portail client/architecte).
             </p>
           </div>
         </div>
@@ -139,6 +144,14 @@ export default function ReceptionPage() {
               Enregistrer
             </button>
           </div>
+        </div>
+
+        <div className="mt-4">
+          <label className="block text-xs font-medium text-slate-400 mb-1.5">Signature</label>
+          <SignaturePad value={signature} onChange={setSignature} disabled={!projectId || createReport.isPending} />
+          {!projectId ? (
+            <p className="text-[11px] text-slate-600 mt-2">Sélectionnez un chantier pour activer la signature.</p>
+          ) : null}
         </div>
 
         {reserves.length > 0 && (
@@ -197,7 +210,7 @@ export default function ReceptionPage() {
           <div className="mt-3 space-y-2">
             {receptionReports.map((r: any) => (
               <div key={r.id} className="p-4 rounded-xl bg-dashboard-card border border-dashboard-border">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-white truncate">{r.title}</p>
                     <p className="text-xs text-slate-600 mt-0.5">
@@ -205,9 +218,18 @@ export default function ReceptionPage() {
                       {r.content?.pv_date ? `• PV: ${formatDate(r.content.pv_date)}` : ""}
                     </p>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400">
-                    {Array.isArray(r.content?.reserves) ? `${r.content.reserves.length} reserve(s)` : "0 reserve"}
-                  </span>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400">
+                      {Array.isArray(r.content?.reserves) ? `${r.content.reserves.length} reserve(s)` : "0 reserve"}
+                    </span>
+                    <button
+                      className="btn-secondary text-xs"
+                      onClick={() => window.open(`/api/pdf/report/${r.id}`, "_blank")}
+                      title="Ouvrir PDF"
+                    >
+                      PDF <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -217,4 +239,3 @@ export default function ReceptionPage() {
     </div>
   );
 }
-

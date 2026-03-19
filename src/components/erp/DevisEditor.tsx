@@ -99,6 +99,14 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
   // Saving state
   const [saving, setSaving] = useState(false);
 
+  // Prefill client on create (e.g. from CRM client detail)
+  useEffect(() => {
+    if (isEditMode) return;
+    if (typeof window === "undefined") return;
+    const cid = new URLSearchParams(window.location.search).get("client_id");
+    if (cid && !clientId) setClientId(cid);
+  }, [isEditMode, clientId]);
+
   // Load existing devis data
   useEffect(() => {
     if (existingDevis && isEditMode) {

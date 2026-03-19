@@ -5,20 +5,88 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-  --bg-primary: #111318;
-  --bg-secondary: #1a1d28;
-  --bg-tertiary: #252836;
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent-blue: #3b82f6;
-  --accent-purple: #8b5cf6;
-  --accent-green: #22c55e;
-  --accent-orange: #f59e0b;
-  --accent-red: #ef4444;
-  --border-color: #1e2235;
+  color-scheme: light;
+
+  /* Light theme (default). Values are RGB triplets to support alpha via rgb(var(--x) / a). */
+  --bg-primary: 248 250 252; /* slate-50 */
+  --bg-secondary: 255 255 255; /* white */
+  --bg-secondary-hover: 241 245 249; /* slate-100 */
+  --bg-tertiary: 226 232 240; /* slate-200 */
+
+  --sidebar-bg: 255 255 255;
+  --sidebar-hover: 241 245 249;
+  --sidebar-active: 226 232 240;
+  --sidebar-border: 226 232 240;
+
+  --text-primary: 15 23 42; /* slate-900 */
+  --text-secondary: 51 65 85; /* slate-700 */
+  --text-muted: 100 116 139; /* slate-500 */
+
+  --accent-blue: 59 130 246;
+  --accent-purple: 139 92 246;
+  --accent-green: 34 197 94;
+  --accent-orange: 245 158 11;
+  --accent-red: 239 68 68;
+  --accent-cyan: 6 182 212;
+
+  --border-color: 226 232 240;
   --sidebar-width: 72px;
   --sidebar-expanded: 260px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    /* Dark theme (system). Mirrors the original ProBuild palette. */
+    --bg-primary: 17 19 24; /* #111318 */
+    --bg-secondary: 26 29 40; /* #1a1d28 */
+    --bg-secondary-hover: 30 33 48; /* #1e2130 */
+    --bg-tertiary: 37 40 54; /* #252836 */
+
+    --sidebar-bg: 15 17 23; /* #0f1117 */
+    --sidebar-hover: 26 29 46; /* #1a1d2e */
+    --sidebar-active: 37 42 58; /* #252a3a */
+    --sidebar-border: 30 34 53; /* #1e2235 */
+
+    --text-primary: 241 245 249; /* #f1f5f9 */
+    --text-secondary: 148 163 184; /* #94a3b8 */
+    --text-muted: 100 116 139; /* #64748b */
+
+    --border-color: 30 34 53; /* #1e2235 */
+  }
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-primary: 17 19 24;
+  --bg-secondary: 26 29 40;
+  --bg-secondary-hover: 30 33 48;
+  --bg-tertiary: 37 40 54;
+  --sidebar-bg: 15 17 23;
+  --sidebar-hover: 26 29 46;
+  --sidebar-active: 37 42 58;
+  --sidebar-border: 30 34 53;
+  --text-primary: 241 245 249;
+  --text-secondary: 148 163 184;
+  --text-muted: 100 116 139;
+  --border-color: 30 34 53;
+}
+
+html.light {
+  color-scheme: light;
+  --bg-primary: 248 250 252;
+  --bg-secondary: 255 255 255;
+  --bg-secondary-hover: 241 245 249;
+  --bg-tertiary: 226 232 240;
+  --sidebar-bg: 255 255 255;
+  --sidebar-hover: 241 245 249;
+  --sidebar-active: 226 232 240;
+  --sidebar-border: 226 232 240;
+  --text-primary: 15 23 42;
+  --text-secondary: 51 65 85;
+  --text-muted: 100 116 139;
+  --border-color: 226 232 240;
 }
 
 * {
@@ -33,9 +101,17 @@ html {
 
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
+  background-color: rgb(var(--bg-primary));
+  color: rgb(var(--text-primary));
   overflow-x: hidden;
+}
+
+.pb-marketing {
+  font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.pb-marketing .pb-display {
+  font-family: var(--font-display), var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 /* Scrollbar styles */
@@ -45,16 +121,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-primary);
+  background: rgb(var(--bg-primary));
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--bg-tertiary);
+  background: rgb(var(--bg-tertiary));
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #353849;
+  background: rgb(var(--bg-secondary-hover));
 }
 
 /* Custom utility classes */
@@ -86,8 +162,9 @@ body {
   }
 
   .btn-primary {
-    @apply px-4 py-2 bg-accent-blue hover:bg-blue-600 text-white rounded-xl
+    @apply px-4 py-2 bg-accent-blue hover:bg-blue-600 rounded-xl
            font-medium text-sm transition-all duration-200 flex items-center gap-2;
+    color: rgb(255 255 255);
   }
 
   .btn-secondary {
@@ -134,6 +211,37 @@ body {
 
   .table-row {
     @apply border-b border-dashboard-border/50 hover:bg-dashboard-card/50 transition-colors;
+  }
+
+  .text-on-accent {
+    color: rgb(255 255 255) !important;
+  }
+
+  /* Theme-aware "white" for the dashboard UI only.
+   * Public website pages deliberately keep Tailwind's real white. */
+  .pb-ui .text-white {
+    color: rgb(var(--text-primary)) !important;
+  }
+
+  .pb-ui .hover\:text-white:hover {
+    color: rgb(var(--text-primary)) !important;
+  }
+
+  .pb-ui .group:hover .group-hover\:text-white {
+    color: rgb(var(--text-primary)) !important;
+  }
+
+  /* Allow the website renderer (including the editor preview) to keep real white. */
+  .pb-ui .pb-website .text-white {
+    color: rgb(255 255 255) !important;
+  }
+
+  .pb-ui .pb-website .hover\:text-white:hover {
+    color: rgb(255 255 255) !important;
+  }
+
+  .pb-ui .pb-website .group:hover .group-hover\:text-white {
+    color: rgb(255 255 255) !important;
   }
 }
 

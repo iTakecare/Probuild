@@ -52,11 +52,12 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             .order("due_date", { ascending: true, nullsFirst: false })
             .limit(10)
         : Promise.resolve({ data: [], error: null } as any),
-      project
+      project && showBudget
         ? supabaseAdmin
             .from("factures")
-            .select("total_ttc, amount_paid, status")
+            .select("id, reference, subject, status, issue_date, due_date, total_ttc, amount_paid, amount_remaining")
             .eq("project_id", project.id)
+            .order("due_date", { ascending: true, nullsFirst: false })
         : Promise.resolve({ data: [], error: null } as any),
       project && showDocuments
         ? supabaseAdmin
@@ -118,6 +119,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
             total_remaining: totalInvoiced - totalPaid,
           }
         : null,
+      factures: showBudget ? factures : [],
       tasks: tasksRes.data || [],
       documents: docsRes.data || [],
       photos: photosRes.data || [],

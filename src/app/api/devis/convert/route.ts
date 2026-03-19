@@ -72,7 +72,6 @@ export async function POST(request: NextRequest) {
         amount_paid: 0,
         amount_remaining: devis.total_ttc,
         structured_communication: structuredComm,
-        payment_terms_days: 30,
         due_date: dueDate.toISOString().slice(0, 10),
       })
       .select()

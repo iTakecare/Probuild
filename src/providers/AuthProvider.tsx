@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useAuthStore } from "@/lib/stores/authStore";
 import type { UserProfile, Company } from "@/lib/types";
+import { applyThemePreference, getStoredThemePreference, normalizeThemePreference, setStoredThemePreference } from "@/lib/theme";
 
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
@@ -30,6 +31,20 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
           if (profile) {
             setProfile(profile as UserProfile);
+
+            // Apply theme from profile settings if user has no local preference yet.
+            try {
+              const stored = getStoredThemePreference();
+              if (!stored) {
+                const pref = normalizeThemePreference((profile as any).settings?.theme);
+                if (pref) {
+                  setStoredThemePreference(pref);
+                  applyThemePreference(pref);
+                }
+              }
+            } catch {
+              // ignore
+            }
 
             // Fetch company
             if (profile.company_id) {
@@ -71,6 +86,21 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
           if (profile) {
             setProfile(profile as UserProfile);
+
+            // Same behavior after sign-in.
+            try {
+              const stored = getStoredThemePreference();
+              if (!stored) {
+                const pref = normalizeThemePreference((profile as any).settings?.theme);
+                if (pref) {
+                  setStoredThemePreference(pref);
+                  applyThemePreference(pref);
+                }
+              }
+            } catch {
+              // ignore
+            }
+
             if (profile.company_id) {
               const { data: company } = await supabase
                 .from("companies")

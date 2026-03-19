@@ -8,25 +8,22 @@ import {
   Calendar,
   Euro,
   Users,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
   Loader2,
   Building2,
   ClipboardList,
   Image,
   FileText,
   BarChart3,
+  Layers,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { useProject, useProjectTasks } from "@/lib/hooks/useChantiers";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
-
-const priorityColors: Record<string, string> = {
-  haute: "text-red-400 bg-red-500/10",
-  moyenne: "text-orange-400 bg-orange-500/10",
-  basse: "text-green-400 bg-green-500/10",
-};
+import TaskBoard from "./TaskBoard";
+import PhotoGallery from "./PhotoGallery";
+import PhaseTimeline from "./PhaseTimeline";
+import BudgetTracker from "./BudgetTracker";
+import ProjectDocuments from "./ProjectDocuments";
 
 const statusConfig: Record<string, { label: string; class: string }> = {
   planification: { label: "Planification", class: "badge-purple" },
@@ -36,16 +33,12 @@ const statusConfig: Record<string, { label: string; class: string }> = {
   annule: { label: "Annul\u00E9", class: "badge-red" },
 };
 
-const taskStatusConfig: Record<string, { label: string; class: string }> = {
-  todo: { label: "\u00C0 faire", class: "badge-blue" },
-  in_progress: { label: "En cours", class: "badge-orange" },
-  review: { label: "Validation", class: "badge-purple" },
-  done: { label: "Fait", class: "badge-green" },
-};
-
 const tabs = [
   { id: "overview", label: "Vue d'ensemble", icon: Building2 },
+  { id: "timeline", label: "Phases", icon: Layers },
   { id: "tasks", label: "T\u00E2ches", icon: ClipboardList },
+  { id: "budget", label: "Budget", icon: Euro },
+  { id: "photos", label: "Photos", icon: Image },
   { id: "documents", label: "Documents", icon: FileText },
 ];
 
@@ -81,6 +74,9 @@ export default function ProjectDetail({ projectId }: ProjectDetailProps) {
   const doneTasks = allTasks.filter((t: any) => t.status === "done").length;
   const totalTasks = allTasks.length;
   const taskProgress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+  const phases = Array.isArray(p.phases)
+    ? [...(p.phases as any[])].sort((a: any, b: any) => Number(a.order_index || 0) - Number(b.order_index || 0))
+    : [];
 
   return (
     <div className="space-y-6 animate-fadeIn">
@@ -183,7 +179,7 @@ export default function ProjectDetail({ projectId }: ProjectDetailProps) {
             className={clsx(
               "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all",
               activeTab === tab.id
-                ? "bg-accent-blue text-white"
+                ? "bg-accent-blue text-on-accent"
                 : "text-slate-400 hover:text-white hover:bg-dashboard-cardHover"
             )}
           >
@@ -220,73 +216,23 @@ export default function ProjectDetail({ projectId }: ProjectDetailProps) {
       )}
 
       {activeTab === "tasks" && (
-        <div className="glass-card p-6">
-          <h3 className="text-sm font-semibold text-white mb-4">
-            T\u00E2ches ({totalTasks})
-          </h3>
-          {loadingTasks ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-5 h-5 text-slate-500 animate-spin" />
-            </div>
-          ) : allTasks.length === 0 ? (
-            <div className="text-center py-8 text-slate-500">
-              <p className="text-sm">Aucune t\u00E2che pour ce chantier</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {allTasks.map((task: any) => {
-                const taskStatus = taskStatusConfig[task.status] || {
-                  label: task.status,
-                  class: "badge-blue",
-                };
-                return (
-                  <div
-                    key={task.id}
-                    className="flex items-center gap-3 p-3 rounded-xl hover:bg-dashboard-card/50 transition-colors"
-                  >
-                    <div
-                      className={clsx(
-                        "w-1.5 h-8 rounded-full flex-shrink-0",
-                        task.priority === "haute"
-                          ? "bg-red-500"
-                          : task.priority === "moyenne"
-                          ? "bg-orange-500"
-                          : "bg-green-500"
-                      )}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-white truncate">
-                        {task.title}
-                      </p>
-                      {task.description && (
-                        <p className="text-xs text-slate-500 truncate">
-                          {task.description}
-                        </p>
-                      )}
-                    </div>
-                    <span className={taskStatus.class}>{taskStatus.label}</span>
-                    {task.due_date && (
-                      <span className="text-[10px] text-slate-500 flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        {formatDate(task.due_date)}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <TaskBoard projectId={projectId} phases={phases} />
+      )}
+
+      {activeTab === "timeline" && (
+        <PhaseTimeline projectId={projectId} />
+      )}
+
+      {activeTab === "budget" && (
+        <BudgetTracker projectId={projectId} />
+      )}
+
+      {activeTab === "photos" && (
+        <PhotoGallery projectId={projectId} />
       )}
 
       {activeTab === "documents" && (
-        <div className="glass-card p-6">
-          <h3 className="text-sm font-semibold text-white mb-4">Documents</h3>
-          <div className="text-center py-8 text-slate-500">
-            <FileText className="w-8 h-8 mx-auto mb-2 opacity-30" />
-            <p className="text-sm">Les documents li\u00E9s \u00E0 ce chantier apparaitront ici</p>
-          </div>
-        </div>
+        <ProjectDocuments projectId={projectId} />
       )}
     </div>
   );

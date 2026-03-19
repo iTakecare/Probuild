@@ -37,7 +37,7 @@ export default function Header({ title, subtitle }: HeaderProps) {
           >
             <Bell className="w-4 h-4 text-slate-400" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-accent-red rounded-full text-[9px] text-white flex items-center justify-center font-bold">
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-accent-red rounded-full text-[9px] text-on-accent flex items-center justify-center font-bold">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             )}

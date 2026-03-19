@@ -11,24 +11,24 @@ const config: Config = {
     extend: {
       colors: {
         sidebar: {
-          bg: "#0f1117",
-          hover: "#1a1d2e",
-          active: "#252a3a",
-          border: "#1e2235",
+          bg: "rgb(var(--sidebar-bg) / <alpha-value>)",
+          hover: "rgb(var(--sidebar-hover) / <alpha-value>)",
+          active: "rgb(var(--sidebar-active) / <alpha-value>)",
+          border: "rgb(var(--sidebar-border) / <alpha-value>)",
         },
         dashboard: {
-          bg: "#111318",
-          card: "#1a1d28",
-          cardHover: "#1e2130",
-          border: "#252836",
+          bg: "rgb(var(--bg-primary) / <alpha-value>)",
+          card: "rgb(var(--bg-secondary) / <alpha-value>)",
+          cardHover: "rgb(var(--bg-secondary-hover) / <alpha-value>)",
+          border: "rgb(var(--bg-tertiary) / <alpha-value>)",
         },
         accent: {
-          blue: "#3b82f6",
-          purple: "#8b5cf6",
-          green: "#22c55e",
-          orange: "#f59e0b",
-          red: "#ef4444",
-          cyan: "#06b6d4",
+          blue: "rgb(var(--accent-blue) / <alpha-value>)",
+          purple: "rgb(var(--accent-purple) / <alpha-value>)",
+          green: "rgb(var(--accent-green) / <alpha-value>)",
+          orange: "rgb(var(--accent-orange) / <alpha-value>)",
+          red: "rgb(var(--accent-red) / <alpha-value>)",
+          cyan: "rgb(var(--accent-cyan) / <alpha-value>)",
         },
       },
       fontFamily: {

@@ -17,10 +17,12 @@ import {
   Loader2,
 } from "lucide-react";
 import { clsx } from "clsx";
-import { useClient, useClientInteractions, useAddInteraction, useUpdateClient } from "@/lib/hooks/useClients";
+import { useClient, useClientInteractions, useAddInteraction } from "@/lib/hooks/useClients";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useDevisList } from "@/lib/hooks/useDevis";
+import { useProjects } from "@/lib/hooks/useChantiers";
 import { formatCurrency, formatDate, formatRelativeTime, getInitials, formatFullName } from "@/lib/utils/format";
-import { CLIENT_STATUS_CONFIG } from "@/lib/utils/constants";
+import { CLIENT_STATUS_CONFIG, DEVIS_STATUS_CONFIG } from "@/lib/utils/constants";
 import LoadingSkeleton from "@/components/ui/LoadingSkeleton";
 import Modal from "@/components/ui/Modal";
 
@@ -33,8 +35,9 @@ export default function ClientDetail({ clientId }: ClientDetailProps) {
   const { companyId } = useAuth();
   const { data: client, isLoading } = useClient(clientId);
   const { data: interactions = [] } = useClientInteractions(clientId);
+  const { data: devisData, isLoading: loadingDevis } = useDevisList({ client_id: clientId, limit: 50 });
+  const { data: projectsData, isLoading: loadingProjects } = useProjects({ client_id: clientId, limit: 50 });
   const addInteraction = useAddInteraction();
-  const updateClient = useUpdateClient();
   const [activeTab, setActiveTab] = useState("overview");
   const [showInteractionForm, setShowInteractionForm] = useState(false);
   const [interactionNote, setInteractionNote] = useState("");
@@ -56,6 +59,8 @@ export default function ClientDetail({ clientId }: ClientDetailProps) {
   }
 
   const statusConfig = (CLIENT_STATUS_CONFIG as Record<string, { label: string; class: string; color: string }>)[client.status] || { label: client.status, class: "badge-blue", color: "#3b82f6" };
+  const devisList = devisData?.data || [];
+  const projectsList = projectsData?.data || [];
 
   const handleAddInteraction = () => {
     if (!interactionNote.trim()) return;
@@ -126,7 +131,7 @@ export default function ClientDetail({ clientId }: ClientDetailProps) {
             className={clsx(
               "px-4 py-2 rounded-lg text-xs font-medium transition-all",
               activeTab === tab.id
-                ? "bg-accent-blue text-white"
+                ? "bg-accent-blue text-on-accent"
                 : "text-slate-400 hover:text-white hover:bg-dashboard-cardHover"
             )}
           >
@@ -342,18 +347,140 @@ export default function ClientDetail({ clientId }: ClientDetailProps) {
       )}
 
       {activeTab === "devis" && (
-        <div className="glass-card p-8 text-center">
-          <FileText className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-          <p className="text-sm text-slate-400">Devis liés à ce client</p>
-          <p className="text-xs text-slate-600 mt-1">Les devis du client apparaîtront ici</p>
+        <div className="glass-card overflow-hidden">
+          <div className="flex items-center justify-between p-6 border-b border-dashboard-border">
+            <div>
+              <p className="text-sm font-semibold text-white">Devis</p>
+              <p className="text-xs text-slate-500 mt-0.5">{devisList.length} devis</p>
+            </div>
+            <button
+              className="btn-primary"
+              onClick={() => router.push(`/devis/nouveau?client_id=${clientId}`)}
+            >
+              <FileText className="w-4 h-4" />
+              Nouveau devis
+            </button>
+          </div>
+
+          {loadingDevis ? (
+            <div className="p-6">
+              <LoadingSkeleton variant="table" count={5} />
+            </div>
+          ) : devisList.length === 0 ? (
+            <div className="p-10 text-center text-slate-500">
+              <p className="text-sm">Aucun devis pour ce client</p>
+              <p className="text-xs mt-1">Créez un devis pour lier automatiquement le client, le PDF et la facturation.</p>
+            </div>
+          ) : (
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-dashboard-border">
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Référence</th>
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Sujet</th>
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
+                  <th className="text-right px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Total</th>
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Mis à jour</th>
+                </tr>
+              </thead>
+              <tbody>
+                {devisList.map((d: any) => {
+                  const cfg = (DEVIS_STATUS_CONFIG as any)[d.status] || { label: d.status, class: "badge-blue" };
+                  return (
+                    <tr
+                      key={d.id}
+                      className="table-row cursor-pointer"
+                      onClick={() => router.push(`/devis/${d.id}`)}
+                    >
+                      <td className="px-6 py-4">
+                        <p className="text-sm font-semibold text-white">{d.reference || "—"}</p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="text-sm text-slate-300 truncate max-w-[420px]">{d.subject || "—"}</p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={cfg.class}>{cfg.label}</span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <span className="text-sm font-semibold text-slate-200">
+                          {formatCurrency(d.total_ttc || 0)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="text-xs text-slate-500">{d.updated_at ? formatRelativeTime(d.updated_at) : "—"}</p>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
       )}
 
       {activeTab === "projets" && (
-        <div className="glass-card p-8 text-center">
-          <Building2 className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-          <p className="text-sm text-slate-400">Projets/Chantiers liés à ce client</p>
-          <p className="text-xs text-slate-600 mt-1">Les projets du client apparaîtront ici</p>
+        <div className="glass-card overflow-hidden">
+          <div className="flex items-center justify-between p-6 border-b border-dashboard-border">
+            <div>
+              <p className="text-sm font-semibold text-white">Projets / Chantiers</p>
+              <p className="text-xs text-slate-500 mt-0.5">{projectsList.length} projet(s)</p>
+            </div>
+            <button
+              className="btn-primary"
+              onClick={() => router.push(`/chantiers/nouveau?client_id=${clientId}`)}
+            >
+              <Building2 className="w-4 h-4" />
+              Nouveau chantier
+            </button>
+          </div>
+
+          {loadingProjects ? (
+            <div className="p-6">
+              <LoadingSkeleton variant="table" count={5} />
+            </div>
+          ) : projectsList.length === 0 ? (
+            <div className="p-10 text-center text-slate-500">
+              <p className="text-sm">Aucun chantier pour ce client</p>
+              <p className="text-xs mt-1">Créez un chantier pour activer lots, planning, documents et portails.</p>
+            </div>
+          ) : (
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-dashboard-border">
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Chantier</th>
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
+                  <th className="text-right px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Budget</th>
+                  <th className="text-right px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Dépensé</th>
+                  <th className="text-right px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Progression</th>
+                </tr>
+              </thead>
+              <tbody>
+                {projectsList.map((p: any) => (
+                  <tr
+                    key={p.id}
+                    className="table-row cursor-pointer"
+                    onClick={() => router.push(`/chantiers/${p.id}`)}
+                  >
+                    <td className="px-6 py-4">
+                      <p className="text-sm font-semibold text-white">{p.name || "—"}</p>
+                      <p className="text-xs text-slate-600">{p.city ? `${p.city}` : ""}</p>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="badge-blue">{p.status || "—"}</span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <span className="text-sm font-semibold text-slate-200">{formatCurrency(p.budget || 0)}</span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <span className="text-sm text-slate-400">{formatCurrency(p.spent || 0)}</span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <span className="text-sm font-semibold text-white">{p.progress ?? 0}%</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       )}
     </div>

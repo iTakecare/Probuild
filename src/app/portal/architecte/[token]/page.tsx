@@ -195,7 +195,7 @@ export default function ArchitectPortalTokenPage() {
                               <div className="flex items-center justify-end gap-2">
                                 <button
                                   className="btn-secondary text-xs"
-                                  onClick={() => window.open(`/api/pdf/facture/${f.id}`, "_blank")}
+                                  onClick={() => window.open(`/api/portal/architecte/${token}/facture/${f.id}/pdf`, "_blank")}
                                 >
                                   PDF <ArrowUpRight className="w-3.5 h-3.5" />
                                 </button>
@@ -246,7 +246,7 @@ export default function ArchitectPortalTokenPage() {
                           <span className="text-[11px] text-slate-500">{f.architect_status}</span>
                           <button
                             className="text-xs text-accent-blue hover:text-blue-400 font-medium"
-                            onClick={() => window.open(`/api/pdf/facture/${f.id}`, "_blank")}
+                            onClick={() => window.open(`/api/portal/architecte/${token}/facture/${f.id}/pdf`, "_blank")}
                           >
                             Voir PDF
                           </button>
@@ -281,7 +281,7 @@ export default function ArchitectPortalTokenPage() {
               {decision?.facture?.id ? (
                 <button
                   className="btn-secondary text-xs mt-3"
-                  onClick={() => window.open(`/api/pdf/facture/${decision.facture.id}`, "_blank")}
+                  onClick={() => window.open(`/api/portal/architecte/${token}/facture/${decision.facture.id}/pdf`, "_blank")}
                 >
                   Ouvrir PDF <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>

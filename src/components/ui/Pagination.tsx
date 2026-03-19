@@ -39,7 +39,7 @@ export default function Pagination({ page, totalPages, totalCount, onPageChange 
               className={clsx(
                 "w-8 h-8 rounded-lg text-xs font-medium transition-all",
                 p === page
-                  ? "bg-accent-blue text-white"
+                  ? "bg-accent-blue text-on-accent"
                   : "text-slate-400 hover:bg-dashboard-cardHover hover:text-white"
               )}
             >

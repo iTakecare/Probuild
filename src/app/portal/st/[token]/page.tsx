@@ -10,6 +10,7 @@ import {
   Send,
   Upload,
   Calendar,
+  BarChart3,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -28,6 +29,10 @@ export default function SubcontractorPortalTokenPage() {
   const [amountTtc, setAmountTtc] = useState<number>(0);
   const [notes, setNotes] = useState("");
   const [uploading, setUploading] = useState(false);
+
+  const [lotProgress, setLotProgress] = useState<number>(0);
+  const [progressNote, setProgressNote] = useState("");
+  const [updatingProgress, setUpdatingProgress] = useState(false);
 
   const supplierName = useMemo(() => {
     if (!data?.supplier) return "Sous-traitant";
@@ -54,6 +59,11 @@ export default function SubcontractorPortalTokenPage() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  useEffect(() => {
+    const current = Number(data?.consultation?.lot?.progress ?? 0);
+    if (Number.isFinite(current)) setLotProgress(current);
+  }, [data?.consultation?.lot?.progress]);
 
   const sendMessage = async () => {
     if (!message.trim()) return;
@@ -98,6 +108,27 @@ export default function SubcontractorPortalTokenPage() {
       setError(e?.message || "Erreur");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const saveProgress = async (nextProgress: number) => {
+    const p = Math.max(0, Math.min(100, Math.round(Number(nextProgress) || 0)));
+    setUpdatingProgress(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/portal/st/${token}/progress`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ progress: p, note: progressNote.trim() || null }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Erreur");
+      setProgressNote("");
+      await load();
+    } catch (e: any) {
+      setError(e?.message || "Erreur");
+    } finally {
+      setUpdatingProgress(false);
     }
   };
 
@@ -175,6 +206,70 @@ export default function SubcontractorPortalTokenPage() {
                     {String(data.invitation?.status || "—").toUpperCase()}
                   </span>
                 </div>
+              </div>
+            </div>
+
+            <div className="glass-card p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Avancement du lot</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Mise à jour de la progression (alimente le chantier et le dashboard).
+                  </p>
+                </div>
+                <BarChart3 className="w-4 h-4 text-slate-600" />
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                <span>Progression</span>
+                <span className="text-slate-300 font-semibold">{lotProgress}%</span>
+              </div>
+              <div className="w-full h-2 bg-dashboard-bg rounded-full overflow-hidden">
+                <div className="h-full bg-accent-blue" style={{ width: `${lotProgress}%` }} />
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-end mt-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5">Progression (%)</label>
+                  <input
+                    type="number"
+                    className="input-field w-full"
+                    value={Number.isFinite(lotProgress) ? lotProgress : 0}
+                    onChange={(e) => setLotProgress(Number(e.target.value) || 0)}
+                    min={0}
+                    max={100}
+                    step={1}
+                    disabled={updatingProgress}
+                  />
+                </div>
+                <div className="lg:col-span-2">
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5">Note (optionnel)</label>
+                  <input
+                    className="input-field w-full"
+                    value={progressNote}
+                    onChange={(e) => setProgressNote(e.target.value)}
+                    placeholder="Ex: tranchée terminée, attente contrôle..."
+                    disabled={updatingProgress}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap justify-end gap-2">
+                <button
+                  className="btn-secondary text-sm"
+                  onClick={() => void saveProgress(100)}
+                  disabled={updatingProgress}
+                >
+                  Marquer terminé
+                </button>
+                <button
+                  className="btn-primary text-sm"
+                  onClick={() => void saveProgress(lotProgress)}
+                  disabled={updatingProgress}
+                >
+                  {updatingProgress ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                  Enregistrer
+                </button>
               </div>
             </div>
 

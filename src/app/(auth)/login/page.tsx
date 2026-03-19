@@ -167,6 +167,12 @@ export default function LoginPage() {
             Créer un compte
           </Link>
         </p>
+        <p className="text-center text-xs text-slate-500 mt-2">
+          Vous découvrez ProBuild ?{" "}
+          <Link href="/probuild" className="text-accent-blue hover:text-blue-300 transition-colors font-medium">
+            Voir le site
+          </Link>
+        </p>
       </div>
     </div>
   );

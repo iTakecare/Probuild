@@ -101,6 +101,10 @@ export default function SousTraitantsConsultationsTab() {
     due_date: "",
   });
   const { data: lots = [], isLoading: loadingLots } = useProjectLots(createState.project_id || undefined);
+  const selectedLot = useMemo(
+    () => (lots as any[]).find((l: any) => l.id === createState.lot_id) || null,
+    [lots, createState.lot_id]
+  );
   const { data: docsData, isLoading: loadingDocs } = useDocuments({
     project_id: createState.project_id || undefined,
     page: 1,
@@ -442,6 +446,59 @@ export default function SousTraitantsConsultationsTab() {
               placeholder="Consignes: delai, variantes autorisees, exclusions a preciser..."
             />
           </div>
+
+          {/* Metre IA snapshot for lot */}
+          {(() => {
+            const metre = (selectedLot as any)?.metre;
+            const measures = Array.isArray(metre?.measures) ? metre.measures : [];
+            if (!selectedLot || measures.length === 0) return null;
+
+            const appendToMessage = () => {
+              const lines = measures
+                .slice(0, 12)
+                .map((m: any) => `- ${m.label}: ${Number(m.computed ?? m.value ?? 0).toFixed(1)} ${m.unit}`);
+              const header = `Métré lot "${selectedLot.name}"${metre?.scale ? ` (échelle ${metre.scale})` : ""}:`;
+              const block = [header, ...lines].join("\n");
+              setCreateState((p) => ({
+                ...p,
+                message: p.message?.trim()
+                  ? `${p.message.trim()}\n\n${block}\n`
+                  : `${block}\n`,
+              }));
+            };
+
+            return (
+              <div className="glass-card p-4 border border-dashboard-border">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-white">Métré du lot</p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {selectedLot.name}
+                      {metre?.scale ? ` • Échelle ${metre.scale}` : ""}
+                    </p>
+                  </div>
+                  <button className="btn-secondary text-xs" type="button" onClick={appendToMessage}>
+                    Ajouter au message
+                  </button>
+                </div>
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {measures.slice(0, 8).map((m: any, idx: number) => (
+                    <div key={idx} className="p-3 rounded-xl bg-dashboard-card border border-dashboard-border">
+                      <p className="text-xs font-semibold text-white truncate">{m.label || "Mesure"}</p>
+                      <p className="text-[11px] text-slate-600 mt-0.5">
+                        {Number(m.computed ?? m.value ?? 0).toFixed(1)} {m.unit}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                {measures.length > 8 && (
+                  <p className="text-[11px] text-slate-600 mt-2">
+                    +{measures.length - 8} autre(s) mesure(s) dans le lot.
+                  </p>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Suppliers */}
           <div className="glass-card p-4 border border-dashboard-border">

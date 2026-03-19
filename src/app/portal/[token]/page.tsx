@@ -19,6 +19,7 @@ type PortalPayload = {
   client: { first_name: string; last_name: string; company_name?: string | null } | null;
   project: { id: string; name: string; progress: number | null; start_date: string | null; end_date: string | null; budget: number | null; spent: number | null } | null;
   finances: { total_invoiced: number; total_paid: number; total_remaining: number } | null;
+  factures: Array<{ id: string; reference: string; subject: string; status: string; issue_date: string | null; due_date: string | null; total_ttc: number; amount_paid: number; amount_remaining: number }>;
   tasks: Array<{ id: string; title: string; status: string; due_date: string | null }>;
   documents: Array<{ id: string; name: string; category: string | null; file_url: string | null; created_at: string }>;
   photos: Array<{ id: string; name: string; file_url: string | null; created_at: string }>;
@@ -42,6 +43,15 @@ function formatEUR(amount: number | null) {
     return `${amount} EUR`;
   }
 }
+
+const factureStatusBadge: Record<string, string> = {
+  brouillon: "bg-slate-500/10 text-slate-300",
+  envoyee: "bg-blue-500/10 text-blue-300",
+  payee: "bg-green-500/10 text-green-300",
+  partielle: "bg-orange-500/10 text-orange-300",
+  en_retard: "bg-red-500/10 text-red-300",
+  annulee: "bg-red-500/10 text-red-300",
+};
 
 export default function ClientPortalTokenPage() {
   const params = useParams();
@@ -255,6 +265,60 @@ export default function ClientPortalTokenPage() {
                 )}
               </div>
             </div>
+
+            {/* Factures */}
+            {data.portal.settings.showBudget && (
+              <div className="glass-card p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">Factures & échéances</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">Paiements, soldes et PDFs</p>
+                  </div>
+                  <Euro className="w-4 h-4 text-slate-600" />
+                </div>
+
+                {(data.factures || []).length === 0 ? (
+                  <p className="text-xs text-slate-500">Aucune facture.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {(data.factures || []).slice(0, 10).map((f) => {
+                      const remaining = Number(f.amount_remaining ?? (f.total_ttc || 0) - (f.amount_paid || 0));
+                      const badge = factureStatusBadge[f.status] || "bg-slate-500/10 text-slate-300";
+                      return (
+                        <div
+                          key={f.id}
+                          className="p-3 rounded-xl bg-dashboard-card border border-dashboard-border flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-white truncate">{f.reference || "Facture"}</p>
+                            <p className="text-[11px] text-slate-600 truncate">
+                              {f.subject || "—"}{f.due_date ? ` • Échéance: ${formatDate(f.due_date)}` : ""}
+                            </p>
+                            <div className="mt-1 flex items-center gap-2">
+                              <span className={clsx("text-[10px] font-bold px-2 py-0.5 rounded-full", badge)}>
+                                {String(f.status || "—").toUpperCase()}
+                              </span>
+                              <span className="text-[11px] text-slate-500">
+                                Total: <span className="text-slate-300 font-semibold">{formatEUR(Number(f.total_ttc || 0))}</span>
+                              </span>
+                              <span className="text-[11px] text-slate-500">
+                                Reste: <span className="text-slate-300 font-semibold">{formatEUR(remaining)}</span>
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            className="btn-secondary text-xs whitespace-nowrap"
+                            onClick={() => window.open(`/api/portal/${token}/facture/${f.id}/pdf`, "_blank")}
+                          >
+                            PDF
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Photos */}
             {data.portal.settings.showPhotos && (

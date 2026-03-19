@@ -1,18 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   BarChart3,
   Download,
+  Eye,
   FileText,
   Plus,
+  Printer,
   TrendingUp,
   Euro,
   Building2,
   CheckCircle2,
-  Eye,
-  Printer,
-  Share,
   Loader2,
 } from "lucide-react";
 import {
@@ -30,10 +30,13 @@ import {
 import { clsx } from "clsx";
 import { useReports, useFinancialStats, useMonthlyRevenue, useCreateReport } from "@/lib/hooks/useReports";
 import { useAuth } from "@/lib/hooks/useAuth";
+import { useProjects } from "@/lib/hooks/useChantiers";
+import { createClient } from "@/lib/supabase/client";
 import { formatCurrency, formatCurrencyCompact, formatDate } from "@/lib/utils/format";
 import LoadingSkeleton from "@/components/ui/LoadingSkeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import Modal from "@/components/ui/Modal";
+import toast from "react-hot-toast";
 
 const pieData = [
   { name: "Gros œuvre", value: 35, color: "#3b82f6" },
@@ -69,28 +72,137 @@ const reportTypeBadge: Record<string, string> = {
   mensuel: "bg-orange-500/10 text-orange-400",
 };
 
+function downloadText(filename: string, text: string, mime: string) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function safeJsonText(value: unknown) {
+  try {
+    return JSON.stringify(value ?? {}, null, 2);
+  } catch {
+    return String(value ?? "");
+  }
+}
+
 export default function RapportsPage() {
+  const router = useRouter();
   const { companyId } = useAuth();
   const { data: financialStats } = useFinancialStats();
   const { data: monthlyData = [] } = useMonthlyRevenue();
   const { data: reports = [], isLoading } = useReports();
   const createReport = useCreateReport();
+  const { data: projectsData } = useProjects({ limit: 200 });
+  const projects = projectsData?.data || [];
+  const supabase = createClient();
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [reportTitle, setReportTitle] = useState("");
   const [reportType, setReportType] = useState("financier");
+  const [template, setTemplate] = useState<"monthly_financial" | "project_status" | "manual">("monthly_financial");
+  const [projectId, setProjectId] = useState("");
 
-  const handleCreate = () => {
-    if (!reportTitle.trim() || !companyId) return;
-    createReport.mutate(
-      { company_id: companyId, title: reportTitle, type: reportType, status: "generated" },
-      {
-        onSuccess: () => {
-          setReportTitle("");
-          setShowCreateModal(false);
-        },
+  const handleCreate = async () => {
+    if (!companyId) return;
+
+    try {
+      if (template === "manual") {
+        if (!reportTitle.trim()) return;
+        const report = await createReport.mutateAsync({ company_id: companyId, title: reportTitle, type: reportType });
+        setReportTitle("");
+        setShowCreateModal(false);
+        if ((report as any)?.id) router.push(`/rapports/${(report as any).id}`);
+        return;
       }
-    );
+
+      if (template === "monthly_financial") {
+        const now = new Date();
+        const title =
+          reportTitle.trim() ||
+          `Rapport financier mensuel - ${now.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}`;
+        const content = {
+          module: "auto_report",
+          kind: "monthly_financial",
+          generated_at: now.toISOString(),
+          financialStats: financialStats || null,
+          monthly: monthlyData || [],
+        };
+        const report = await createReport.mutateAsync({
+          company_id: companyId,
+          title,
+          type: "mensuel",
+          content,
+        });
+        setReportTitle("");
+        setShowCreateModal(false);
+        if ((report as any)?.id) router.push(`/rapports/${(report as any).id}`);
+        return;
+      }
+
+      if (template === "project_status") {
+        if (!projectId) {
+          toast.error("Sélectionnez un chantier");
+          return;
+        }
+
+        const proj = projects.find((p: any) => p.id === projectId);
+        const [phasesRes, tasksRes, consultRes] = await Promise.all([
+          supabase
+            .from("project_phases")
+            .select("id, name, status, progress, budget, spent, start_date, end_date")
+            .eq("project_id", projectId)
+            .order("order_index", { ascending: true }),
+          supabase
+            .from("tasks")
+            .select("id, title, status, priority, due_date, phase_id")
+            .eq("project_id", projectId)
+            .order("created_at", { ascending: false })
+            .limit(50),
+          supabase
+            .from("subcontractor_consultations")
+            .select("id, title, status, due_date, lot_id")
+            .eq("project_id", projectId)
+            .order("created_at", { ascending: false })
+            .limit(50),
+        ]);
+
+        if (phasesRes.error) throw phasesRes.error;
+        if (tasksRes.error) throw tasksRes.error;
+        if (consultRes.error) throw consultRes.error;
+
+        const now = new Date();
+        const title = reportTitle.trim() || `Rapport chantier - ${proj?.name || "Chantier"}`;
+        const content = {
+          module: "auto_report",
+          kind: "project_status",
+          generated_at: now.toISOString(),
+          project: proj || { id: projectId },
+          phases: phasesRes.data || [],
+          tasks: tasksRes.data || [],
+          consultations: consultRes.data || [],
+        };
+
+        const report = await createReport.mutateAsync({
+          company_id: companyId,
+          project_id: projectId,
+          title,
+          type: "chantier",
+          content,
+        });
+        setReportTitle("");
+        setShowCreateModal(false);
+        if ((report as any)?.id) router.push(`/rapports/${(report as any).id}`);
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Erreur génération");
+    }
   };
 
   return (
@@ -236,7 +348,11 @@ export default function RapportsPage() {
             </thead>
             <tbody>
               {(reports as any[]).map((report: any) => (
-                <tr key={report.id} className="table-row group cursor-pointer">
+                <tr
+                  key={report.id}
+                  className="table-row group cursor-pointer"
+                  onClick={() => router.push(`/rapports/${report.id}`)}
+                >
                   <td className="px-6 py-3">
                     <span className="text-sm font-medium text-white group-hover:text-accent-blue transition-colors">
                       {report.title}
@@ -258,13 +374,38 @@ export default function RapportsPage() {
                   </td>
                   <td className="px-6 py-3">
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white">
+                      <button
+                        className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          router.push(`/rapports/${report.id}`);
+                        }}
+                        title="Voir"
+                      >
                         <Eye className="w-4 h-4" />
                       </button>
-                      <button className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white">
+                      <button
+                        className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const jsonText = safeJsonText(report.content);
+                          downloadText(`rapport-${report.id}.json`, jsonText, "application/json;charset=utf-8");
+                        }}
+                        title="Exporter JSON"
+                      >
                         <Download className="w-4 h-4" />
                       </button>
-                      <button className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white">
+                      <button
+                        className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          window.open(`/rapports/${report.id}?print=1`, "_blank", "noopener,noreferrer");
+                        }}
+                        title="Imprimer"
+                      >
                         <Printer className="w-4 h-4" />
                       </button>
                     </div>
@@ -280,30 +421,72 @@ export default function RapportsPage() {
       <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title="Générer un rapport" size="md">
         <div className="p-6 space-y-4">
           <div>
-            <label className="text-xs font-medium text-slate-400 mb-1.5 block">Titre du rapport</label>
+            <label className="text-xs font-medium text-slate-400 mb-1.5 block">Modèle</label>
+            <select
+              className="input-field"
+              value={template}
+              onChange={(e) => setTemplate(e.target.value as any)}
+            >
+              <option value="monthly_financial">Financier mensuel (auto)</option>
+              <option value="project_status">État chantier (auto)</option>
+              <option value="manual">Manuel</option>
+            </select>
+          </div>
+
+          {template === "project_status" && (
+            <div>
+              <label className="text-xs font-medium text-slate-400 mb-1.5 block">Chantier</label>
+              <select className="input-field" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+                <option value="">Sélectionner…</option>
+                {projects.map((p: any) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div>
+            <label className="text-xs font-medium text-slate-400 mb-1.5 block">
+              Titre {template !== "manual" ? "(optionnel)" : ""}
+            </label>
             <input
               type="text"
               className="input-field"
               value={reportTitle}
               onChange={(e) => setReportTitle(e.target.value)}
-              placeholder="Rapport mensuel - Janvier 2025"
+              placeholder={
+                template === "manual"
+                  ? "Rapport - Février 2026"
+                  : template === "project_status"
+                    ? "Rapport chantier - Maison Dupont"
+                    : "Rapport financier mensuel - Février 2026"
+              }
             />
           </div>
-          <div>
-            <label className="text-xs font-medium text-slate-400 mb-1.5 block">Type</label>
-            <select className="input-field" value={reportType} onChange={(e) => setReportType(e.target.value)}>
-              <option value="financier">Financier</option>
-              <option value="chantier">Chantier</option>
-              <option value="technique">Technique</option>
-              <option value="mensuel">Mensuel</option>
-            </select>
-          </div>
+
+          {template === "manual" && (
+            <div>
+              <label className="text-xs font-medium text-slate-400 mb-1.5 block">Type</label>
+              <select className="input-field" value={reportType} onChange={(e) => setReportType(e.target.value)}>
+                <option value="financier">Financier</option>
+                <option value="chantier">Chantier</option>
+                <option value="technique">Technique</option>
+                <option value="mensuel">Mensuel</option>
+              </select>
+            </div>
+          )}
+
           <div className="flex justify-end gap-3">
             <button className="btn-secondary" onClick={() => setShowCreateModal(false)}>Annuler</button>
             <button
               className="btn-primary"
               onClick={handleCreate}
-              disabled={!reportTitle.trim() || createReport.isPending}
+              disabled={
+                createReport.isPending ||
+                (template === "manual" ? !reportTitle.trim() : template === "project_status" ? !projectId : false)
+              }
             >
               {createReport.isPending ? <><Loader2 className="w-4 h-4 animate-spin" /> Génération...</> : "Générer"}
             </button>

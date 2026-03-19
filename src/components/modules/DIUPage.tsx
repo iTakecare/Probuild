@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { FileText, Loader2, Sparkles } from "lucide-react";
+import { FileText, Loader2, Sparkles, ExternalLink } from "lucide-react";
 import toast from "react-hot-toast";
 import { clsx } from "clsx";
 import { useAuth } from "@/lib/hooks/useAuth";
@@ -120,7 +120,7 @@ export default function DIUPage() {
       return;
     }
     try {
-      await createReport.mutateAsync({
+      const report = await createReport.mutateAsync({
         company_id: companyId,
         project_id: projectId,
         title: `DIU - ${selectedProject?.name || "Chantier"}`,
@@ -134,6 +134,9 @@ export default function DIUPage() {
         },
       });
       toast.success("DIU enregistre dans les rapports");
+      if ((report as any)?.id) {
+        window.open(`/api/pdf/report/${(report as any).id}`, "_blank");
+      }
     } catch (e: any) {
       toast.error(e?.message || "Erreur lors de l'enregistrement");
     }
@@ -257,8 +260,21 @@ export default function DIUPage() {
           <div className="mt-3 space-y-2">
             {diuReports.map((r: any) => (
               <div key={r.id} className="p-4 rounded-xl bg-dashboard-card border border-dashboard-border">
-                <p className="text-sm font-semibold text-white">{r.title}</p>
-                <p className="text-xs text-slate-600 mt-0.5">{r.created_at ? `Cree le ${formatDate(r.created_at)}` : ""}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">{r.title}</p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      {r.created_at ? `Cree le ${formatDate(r.created_at)}` : ""}
+                    </p>
+                  </div>
+                  <button
+                    className="btn-secondary text-xs"
+                    onClick={() => window.open(`/api/pdf/report/${r.id}`, "_blank")}
+                    title="Ouvrir PDF"
+                  >
+                    PDF <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

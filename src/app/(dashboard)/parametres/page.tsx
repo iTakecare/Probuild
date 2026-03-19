@@ -1,7 +1,7 @@
 "use client";
 
 import Header from "@/components/layout/Header";
-import { Settings, Building2, Users, Mail, CreditCard, Bell, Palette, Shield } from "lucide-react";
+import { Building2, Users, Mail, CreditCard, Bell, Palette } from "lucide-react";
 import Link from "next/link";
 import { clsx } from "clsx";
 
@@ -45,7 +45,7 @@ const settingsSections = [
     title: "Apparence",
     description: "Thème et personnalisation",
     icon: Palette,
-    href: "/parametres",
+    href: "/parametres/apparence",
     color: "text-pink-400 bg-pink-500/10",
   },
 ];

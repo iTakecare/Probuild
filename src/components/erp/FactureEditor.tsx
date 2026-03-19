@@ -208,6 +208,10 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
       toast.error("L'objet de la facture est requis");
       return;
     }
+    if (architectRequired && !architectPortalId) {
+      toast.error("Sélectionnez un portail architecte (validation requise)");
+      return;
+    }
 
     setSaving(true);
     try {

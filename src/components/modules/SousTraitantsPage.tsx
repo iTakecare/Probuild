@@ -106,7 +106,7 @@ export default function SousTraitantsPage() {
             className={clsx(
               "flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all",
               activeTab === t.id
-                ? "bg-accent-blue text-white"
+                ? "bg-accent-blue text-on-accent"
                 : "text-slate-400 hover:text-white hover:bg-dashboard-cardHover"
             )}
           >

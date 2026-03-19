@@ -58,7 +58,7 @@ export async function getFinancialStats(companyId: string) {
   const [facturesResult, devisResult, projectsResult] = await Promise.all([
     supabase.from("factures").select("total_ttc, amount_paid, status").eq("company_id", companyId),
     supabase.from("devis").select("total_ttc, status").eq("company_id", companyId),
-    supabase.from("projects").select("status, budget, actual_cost").eq("company_id", companyId),
+    supabase.from("projects").select("status, budget, spent").eq("company_id", companyId),
   ]);
 
   const factures = facturesResult.data || [];
@@ -68,7 +68,7 @@ export async function getFinancialStats(companyId: string) {
   const totalCA = factures.reduce((sum: number, f: any) => sum + (f.total_ttc || 0), 0);
   const totalPaid = factures.reduce((sum: number, f: any) => sum + (f.amount_paid || 0), 0);
   const totalBudget = projects.reduce((sum: number, p: any) => sum + (p.budget || 0), 0);
-  const totalActualCost = projects.reduce((sum: number, p: any) => sum + (p.actual_cost || 0), 0);
+  const totalActualCost = projects.reduce((sum: number, p: any) => sum + (p.spent || 0), 0);
   const terminatedProjects = projects.filter((p: any) => p.status === "termine").length;
   const devisAcceptes = devis.filter((d: any) => d.status === "accepte").length;
   const margin = totalCA > 0 ? ((totalCA - totalActualCost) / totalCA) * 100 : 0;

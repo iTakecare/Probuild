@@ -89,6 +89,19 @@ Suis strictement le format réglementaire belge.`,
 
 export async function POST(request: NextRequest) {
   try {
+    if (!process.env.ANTHROPIC_API_KEY) {
+      return NextResponse.json(
+        { error: "ANTHROPIC_API_KEY non configurée. Ajoutez la clé serveur pour activer l'IA." },
+        { status: 501 }
+      );
+    }
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return NextResponse.json(
+        { error: "Supabase server non configuré (service role key manquante)." },
+        { status: 500 }
+      );
+    }
+
     const body = await request.json();
     const { conversation_id, message, type = "chat", context } = body;
 
