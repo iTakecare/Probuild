@@ -222,7 +222,7 @@ export const fr: Dict = {
     },
     targets: {
       change_orders: "avenant", finish_choice: "choix de finition", finish_choices: "choix de finition", handover_items: "dossier de fin de chantier",
-      accounting_exports: "export comptable", finance_settings: "réglages comptables", invoices: "facture", items: "poste", lots: "lot", org_invitation: "invitation", org_invitations: "invitation", payments: "paiement",
+      accounting_exports: "export comptable", attendance: "présence", finance_settings: "réglages comptables", invoices: "facture", items: "poste", lots: "lot", org_invitation: "invitation", org_invitations: "invitation", payments: "paiement",
       plan_annotations: "point sur plan", plan_versions: "version de plan", progress_statements: "état d'avancement",
       project_member: "intervenant", project_members: "intervenant", projects: "chantier", purchase_orders: "bon de commande", quotes: "devis",
       receptions: "réception", reserves: "réserve", schedule_changes: "glissement de planning", schedule_tasks: "tâche du planning", schedule_task: "tâche du planning",

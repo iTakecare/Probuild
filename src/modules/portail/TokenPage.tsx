@@ -13,6 +13,7 @@ import { t } from "@/i18n";
 import { ErrorNote, Spinner } from "@/components/ui";
 import { InvitationAction } from "./invitations";
 import { ValidationAction } from "./ValidationAction";
+import { AttendanceAction } from "@/modules/suivi/PunchPage";
 
 export interface TokenInfo {
   purpose: string;
@@ -36,6 +37,7 @@ export const ACTIONS: Record<string, ComponentType<TokenActionProps>> = {
   member_invite: InvitationAction,
   // Validation formelle par lien personnel, signée du nom de la personne.
   validation: ValidationAction,
+  attendance: AttendanceAction,
 };
 
 export function TokenPage() {

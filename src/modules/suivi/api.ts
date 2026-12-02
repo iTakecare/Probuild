@@ -3,9 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { run, uploadFile } from "@/lib/db";
 import type { Project } from "@/domain/types";
+import { t } from "@/i18n";
+import { position } from "./punch";
 import type { Attendance, ChecklistAnswer, ChecklistItem, ChecklistRun, ChecklistTemplate, JournalEntry, Photo, PhotoRef, ProgressLine, ProgressStatement, Reception, Reserve, Signature } from "./types";
 
-const userId = async () => (await supabase.auth.getUser()).data.user?.id ?? null;
+const userId = async () => (await supabase.auth.getSession()).data.session?.user.id ?? null;
 
 // ----- Photos (table documents, catégorie « photo », rattachées par ref_type / ref_id) -----
 const PHOTO_COLUMNS = "id, project_id, title, comment, file_path, mime_type, taken_at, latitude, longitude, room, ref_type, ref_id, created_at";
@@ -15,25 +17,6 @@ export const usePhotos = (projectId: string, refTypes: PhotoRef[]) =>
     queryKey: ["suivi_photos", projectId, refTypes.join(",")],
     queryFn: () => run<Photo[]>(supabase.from("documents").select(PHOTO_COLUMNS).eq("project_id", projectId).eq("category", "photo").in("ref_type", refTypes).order("created_at")),
   });
-
-/** Position de l'appareil si la personne l'autorise ; jamais bloquant (3 secondes au plus). */
-function position(): Promise<{ latitude: number; longitude: number } | null> {
-  if (typeof navigator === "undefined" || !navigator.geolocation) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), 3000);
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        clearTimeout(timer);
-        resolve({ latitude: Number(p.coords.latitude.toFixed(6)), longitude: Number(p.coords.longitude.toFixed(6)) });
-      },
-      () => {
-        clearTimeout(timer);
-        resolve(null);
-      },
-      { maximumAge: 60_000, timeout: 2500 },
-    );
-  });
-}
 
 export interface AddPhotoInput {
   file: File;
@@ -94,10 +77,12 @@ export const useJournal = (projectId: string) =>
 export function useSaveJournalEntry(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...values }: Partial<JournalEntry> & { entry_date: string; body: string }) =>
+    // newId : identifiant choisi par l'appareil pour une nouvelle entrée. Si la réponse se perd, la même entrée peut
+    // repartir par la file d'envoi (src/modules/suivi/offline.ts) sans créer de doublon.
+    mutationFn: async ({ id, newId, ...values }: Partial<JournalEntry> & { entry_date: string; body: string; newId?: string }) =>
       id
         ? run<JournalEntry>(supabase.from("journal_entries").update(values).eq("id", id).select().single())
-        : run<JournalEntry>(supabase.from("journal_entries").insert({ ...values, project_id: projectId, author_id: await userId(), source: "app" }).select().single()),
+        : run<JournalEntry>(supabase.from("journal_entries").insert({ ...values, ...(newId ? { id: newId } : {}), project_id: projectId, author_id: await userId(), source: "app" }).select().single()),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["journal_entries", projectId] }),
   });
 }
@@ -318,7 +303,40 @@ export function useDeleteChecklistRun(projectId: string) {
 
 // ----- Présences -----
 export const useAttendance = (projectId: string) =>
-  useQuery({ queryKey: ["attendance", projectId], queryFn: () => run<Attendance[]>(supabase.from("attendance").select("*").eq("project_id", projectId).order("check_in", { ascending: false }).limit(300)) });
+  useQuery({ queryKey: ["attendance", projectId], queryFn: () => run<Attendance[]>(supabase.from("attendance").select("*").eq("project_id", projectId).order("check_in", { ascending: false }).limit(1000)) });
+
+/** Jeton du QR code de pointage du chantier (créé à la première demande). Le lien à afficher : /pointage/<jeton>. */
+export const useAttendanceQr = (projectId: string, enabled: boolean) =>
+  useQuery({ queryKey: ["attendance_qr", projectId], enabled, staleTime: Infinity, queryFn: () => run<string>(supabase.rpc("attendance_qr_code", { p_project: projectId })) });
+
+/** Nouveau QR code : l'affiche en place cesse de fonctionner. */
+export function useRenewAttendanceQr(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => run<string>(supabase.rpc("attendance_qr_code", { p_project: projectId, p_renew: true })),
+    onSuccess: (code) => qc.setQueryData(["attendance_qr", projectId], code),
+  });
+}
+
+/** Position du chantier : sert à contrôler qu'un pointage est fait sur place. */
+export const useSitePosition = (projectId: string) =>
+  useQuery({
+    queryKey: ["project_position", projectId],
+    queryFn: () => run<{ latitude: number | null; longitude: number | null } | null>(supabase.from("projects").select("latitude, longitude").eq("id", projectId).maybeSingle()),
+  });
+
+/** Enregistre la position de l'appareil comme position du chantier (à faire sur place), ou l'efface. */
+export function useSetSitePosition(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (clear: boolean) => {
+      const where = clear ? null : await position();
+      if (!clear && !where) throw new Error(t("suivi.attendance.qr.positionDenied"));
+      return run(supabase.from("projects").update({ latitude: where?.latitude ?? null, longitude: where?.longitude ?? null }).eq("id", projectId));
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["project_position", projectId] }),
+  });
+}
 
 export function useSaveAttendance(projectId: string) {
   const qc = useQueryClient();

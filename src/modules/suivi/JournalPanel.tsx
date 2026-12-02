@@ -1,14 +1,19 @@
 /** Journal de chantier (§ 7.1) : entrées datées (météo, présents, faits, photos), validées par un chef de chantier ou un administrateur. */
 import { useMemo, useState } from "react";
-import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, CloudOff, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { Lot, Project } from "@/domain/types";
 import { useLots, useProjectMembers } from "@/app/api";
 import { useOrg } from "@/app/org";
+import { useAuth } from "@/app/auth";
+import { isNetworkError, reportNetworkFailure, useOnline } from "@/lib/offline/net";
+import { enqueue, useOutbox } from "@/lib/offline/outbox";
 import { Badge, EmptyState, ErrorNote, Field, Modal, Spinner, type Tone } from "@/components/ui";
 import { fmtDate, todayIso } from "@/lib/format";
 import { t } from "@/i18n";
 import { useAddPhoto, useDeleteJournalEntry, useJournal, usePhotos, useSaveJournalEntry, useSetJournalStatus } from "./api";
+import { JOURNAL_KIND, type JournalDraft } from "./offline";
 import { FilePicker, PhotoStrip, Segments } from "./parts";
+import { newId } from "./punch";
 import type { Attendee, JournalEntry, JournalStatus } from "./types";
 
 const STATUS_TONE: Record<JournalStatus, Tone> = { draft: "neutral", submitted: "warn", validated: "ok", rejected: "bad" };
@@ -25,6 +30,9 @@ export function JournalPanel({ project }: { project: Project }) {
   const remove = useDeleteJournalEntry(project.id);
   const [filter, setFilter] = useState<Filter>("all");
   const [editing, setEditing] = useState<{ entry: JournalEntry | null } | null>(null);
+  // Notes saisies sans réseau, gardées sur l'appareil jusqu'à leur envoi.
+  const outbox = useOutbox();
+  const queued = outbox.filter((i) => i.kind === JOURNAL_KIND && (i.payload as JournalDraft).project_id === project.id);
 
   const entries = useMemo(() => journalQ.data ?? [], [journalQ.data]);
   const photos = photosQ.data ?? [];
@@ -63,7 +71,33 @@ export function JournalPanel({ project }: { project: Project }) {
         </div>
       )}
 
-      {entries.length === 0 ? (
+      {queued.length > 0 && (
+        <section className="mb-5">
+          <h3 className="eyebrow mb-2 flex items-center gap-1.5">
+            <CloudOff className="h-3.5 w-3.5" />
+            {t("suivi.journal.queuedTitle")}
+          </h3>
+          <ul className="space-y-3">
+            {queued.map((i) => {
+              const d = i.payload as JournalDraft;
+              return (
+                <li key={i.id} className="card border-dashed p-4">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                    <span className="font-medium text-fg">{d.author_name || "—"}</span>
+                    <span>· {fmtDate(d.entry_date)}</span>
+                    <Badge tone={i.state === "failed" ? "bad" : "warn"} className="ml-auto">
+                      {i.state === "failed" ? t("suivi.journal.queuedRefused") : t("suivi.journal.queuedBadge")}
+                    </Badge>
+                  </div>
+                  <p className="mt-2 whitespace-pre-line text-sm">{d.body}</p>
+                  {i.state === "failed" && i.error && <p className="mt-2 text-xs text-bad">{i.error}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      {entries.length === 0 && queued.length > 0 ? null : entries.length === 0 ? (
         <EmptyState title={t("suivi.journal.emptyTitle")} body={t("suivi.journal.emptyBody")} />
       ) : byDay.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted">{t("suivi.journal.noneInFilter")}</p>
@@ -148,6 +182,8 @@ export function JournalPanel({ project }: { project: Project }) {
 
 function EntryForm({ project, entry, lots, onClose }: { project: Project; entry: JournalEntry | null; lots: Lot[]; onClose: () => void }) {
   const { profile, org } = useOrg();
+  const { userId } = useAuth();
+  const online = useOnline();
   const save = useSaveJournalEntry(project.id);
   const addPhoto = useAddPhoto(project);
   const membersQ = useProjectMembers(project.id);
@@ -172,15 +208,38 @@ function EntryForm({ project, entry, lots, onClose }: { project: Project; entry:
     setBusy(true);
     try {
       const pending = name.trim() ? [...attendees, { name: name.trim(), company: company.trim() }] : attendees;
-      const saved = await save.mutateAsync({
-        id: entry?.id,
-        entry_date: date,
-        weather,
-        body: body.trim(),
-        lot_id: lotId || null,
-        attendees: pending,
-        ...(entry ? (entry.status === "rejected" ? { status: "submitted" as const } : {}) : { status: "submitted" as const, author_name: profile?.full_name || profile?.email || "" }),
-      });
+      const authorName = profile?.full_name || profile?.email || "";
+      // Nouvelle entrée : son identifiant est créé ici, pour qu'elle puisse repartir plus tard sans doublon.
+      const clientId = entry ? undefined : newId();
+      const keep = async () => {
+        if (!clientId || !userId) return false;
+        const draft: JournalDraft = { project_id: project.id, author_id: userId, author_name: authorName, entry_date: date, body: body.trim(), weather, lot_id: lotId || null, attendees: pending };
+        await enqueue<JournalDraft>({ id: clientId, kind: JOURNAL_KIND, userId, label: t("suivi.journal.queuedLabel", { project: project.name, date: fmtDate(date) }), payload: draft });
+        onClose();
+        return true;
+      };
+      // Sans réseau : la note (texte) est gardée sur l'appareil et part au retour du réseau.
+      if (!online && (await keep())) return;
+      let saved: JournalEntry;
+      try {
+        saved = await save.mutateAsync({
+          id: entry?.id,
+          newId: clientId,
+          entry_date: date,
+          weather,
+          body: body.trim(),
+          lot_id: lotId || null,
+          attendees: pending,
+          ...(entry ? (entry.status === "rejected" ? { status: "submitted" as const } : {}) : { status: "submitted" as const, author_name: authorName }),
+        });
+      } catch (e) {
+        // Le réseau a lâché pendant l'envoi : même identifiant, donc pas de doublon si l'entrée était déjà arrivée.
+        if (isNetworkError(e)) {
+          reportNetworkFailure();
+          if (await keep()) return;
+        }
+        throw e;
+      }
       // Sans lot : une photo du journal reste interne (une photo rattachée à un lot est montrée au sous-traitant du lot).
       for (const file of files) await addPhoto.mutateAsync({ file, refType: "journal_entry", refId: saved.id });
       onClose();
@@ -202,7 +261,7 @@ function EntryForm({ project, entry, lots, onClose }: { project: Project; entry:
           <button type="button" className="btn-outline" onClick={onClose}>
             {t("common.cancel")}
           </button>
-          <button type="button" className="btn-primary" disabled={!body.trim() || !date || busy} onClick={() => void submit()}>
+          <button type="button" className="btn-primary" disabled={!body.trim() || !date || busy || (!online && !!entry)} onClick={() => void submit()}>
             {t("common.save")}
           </button>
         </>
@@ -262,13 +321,14 @@ function EntryForm({ project, entry, lots, onClose }: { project: Project; entry:
             </button>
           </div>
         </div>
-        {!entry && (
+        {!entry && online && (
           <div className="sm:col-span-3">
             <div className="mb-1.5 text-xs font-medium text-muted">{t("suivi.photos.label")}</div>
             <FilePicker files={files} onChange={setFiles} />
             <p className="mt-1 text-xs text-faint">{t("suivi.photos.hint")}</p>
           </div>
         )}
+        {!online && <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted sm:col-span-3">{entry ? t("suivi.journal.offlineEdit") : t("suivi.journal.offlineNew")}</p>}
       </div>
       {(save.error || addPhoto.error) && (
         <div className="mt-4">
