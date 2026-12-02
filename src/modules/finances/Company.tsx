@@ -25,7 +25,9 @@ export function CompanyFinances() {
 
   const receivables = useMemo(() => (invoices.data ?? []).filter((i) => i.status === "sent" || i.status === "partially_paid").map((i) => ({ ...i, rest: round2(num(i.total_incl) - num(i.paid_amount)) })), [invoices.data]);
   const payables = useMemo(() => (supplier.data ?? []).filter((s) => ["received", "to_attribute", "checked", "approved"].includes(s.status)).map((s) => ({ ...s, rest: round2(num(s.total_incl) - num(s.paid_amount)) })), [supplier.data]);
-  const forecast = useMemo(() => cashForecast(receivables.map((r) => ({ due_date: r.due_date, amount: r.rest })), payables.map((p) => ({ due_date: p.due_date, amount: p.rest })), today), [receivables, payables, today]);
+  // Même règle que l'indicateur remonté à Overlane : restes dus des factures émises, factures préparées, moins factures reçues non payées.
+  const prepared = useMemo(() => (invoices.data ?? []).filter((i) => (i.status === "draft" || i.status === "controlled") && i.kind !== "credit_note").map((i) => ({ due_date: null, amount: num(i.total_incl) })), [invoices.data]);
+  const forecast = useMemo(() => cashForecast([...receivables.map((r) => ({ due_date: r.due_date, amount: r.rest })), ...prepared], payables.map((p) => ({ due_date: p.due_date, amount: p.rest })), today), [receivables, prepared, payables, today]);
 
   if (!canSeeCosts) return <EmptyState title={t("common.notAvailable")} />;
   if (projects.isLoading || fin.isLoading || supplier.isLoading || invoices.isLoading) return <Spinner />;

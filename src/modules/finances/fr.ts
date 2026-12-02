@@ -299,7 +299,7 @@ export const fr: Dict = {
     cash90: "Trésorerie à 90 jours",
     cash90Hint: "Encaissements attendus moins paiements à faire",
     forecast: "Trésorerie prévisionnelle",
-    forecastRule: "Factures émises non soldées, moins factures reçues non payées, selon leur échéance. Une échéance dépassée compte dans la première tranche.",
+    forecastRule: "Factures émises non soldées et factures préparées, moins factures reçues non payées, selon leur échéance. Une échéance dépassée ou absente compte dans la première tranche. C'est le chiffre remonté à Overlane.",
     period: "Période",
     days: "J+{from} à J+{to}",
     inflow: "Encaissements",
