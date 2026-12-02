@@ -81,6 +81,17 @@ et le reste vers le frontend (routeur `buildflow2-frontend`).
 
 Avant une migration qui modifie des données réelles : `ssh … "bash /opt/buildflow-supabase/backup.sh"`.
 
+### E-mails
+
+```bash
+# Sur le VPS, dans /opt/buildflow-supabase : pose la clé Resend dans le coffre de la base et le SMTP du serveur
+# d'authentification (lien de connexion par e-mail). La clé est reprise du coffre d'Overlane s'il est sur le même serveur.
+bash configure-email.sh
+EMAIL_FROM_ADDRESS=no-reply@mondomaine.be bash configure-email.sh   # autre expéditeur, une fois le domaine validé chez Resend
+```
+
+Tant qu'aucun domaine BuildFlow n'est validé chez Resend, l'expéditeur est `no-reply@overlane.pro` (« <Entreprise> via BuildFlow »).
+
 ### Comptes
 
 Les comptes se créent sur le VPS, dans `/opt/buildflow-supabase` ; les mots de passe ne s'affichent jamais, ils sont

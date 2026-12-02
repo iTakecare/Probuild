@@ -122,6 +122,19 @@ Après chaque migration qui touche aux droits : se connecter avec un compte d'un
 Classes globales (`src/index.css`) : `.card`, `.btn-primary`, `.btn-accent`, `.btn-outline`, `.btn-ghost`, `.input`, `.eyebrow`, `.num`.
 Un composant utile à deux modules va dans `src/components/` ; propre à un module, il reste dans son dossier.
 
+## Envoyer un e-mail
+
+BuildFlow envoie par Resend, depuis la base : fonction `send_email(p_org, p_to, p_subject, p_body, p_project, p_kind, p_action_url, p_action_label, p_to_name)`,
+réservée au bureau de l'entreprise, qui rend `{ id, status, error }` et laisse une ligne dans `email_outbox` (journal visible dans Paramètres).
+Dans un écran : `<SendEmailButton draft={{ orgId, projectId, to, subject, body, actionUrl?, actionLabel?, kind }} />` (`src/components/email.tsx`).
+Le bouton ne s'affiche que si le serveur sait envoyer (`email_configured()`) et s'il y a une adresse : **gardez toujours « copier » à côté**.
+
+- Expéditeur fixe (« <Entreprise> via BuildFlow »), réponse vers l'auteur ; le texte est échappé dans un gabarit fixe.
+- `actionUrl` ne peut pointer que vers l'application (lien `/p/<jeton>`, fiche chantier…), sinon la base refuse.
+- Plafonds : 300 e-mails par entreprise et par jour, 60 par personne et par heure.
+- Depuis une fonction `security definer` qui a vérifié l'appelant, `bf_notify(...)` écrit la notification **et** l'envoie par e-mail.
+- La clé vit dans le coffre de la base (`deploy/supabase/configure-email.sh`) ; elle n'est lisible par aucun compte.
+
 ## Avant de pousser
 
 1. `npm run build` passe (TypeScript strict, variables inutilisées refusées) et `npm run check:i18n` aussi.

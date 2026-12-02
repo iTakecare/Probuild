@@ -23,7 +23,7 @@ export const fr: Dict = {
   invite: {
     orgTitle: "Inviter un collaborateur",
     orgAdd: "Inviter",
-    orgHelp: "L'invitation crée un lien personnel à transmettre vous-même (e-mail, SMS, messagerie). La personne y choisit son mot de passe et arrive dans l'entreprise avec le rôle choisi.",
+    orgHelp: "L'invitation crée un lien personnel : envoyez-le par e-mail depuis BuildFlow, ou transmettez-le vous-même (SMS, messagerie). La personne y choisit son mot de passe et arrive dans l'entreprise avec le rôle choisi.",
     orgNone: "Aucune invitation en attente.",
     noMail: "Vous recevez un lien personnel : envoyez-le par e-mail depuis BuildFlow, ou copiez-le.",
     createLink: "Créer le lien d'invitation",
