@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.2.0",
+    date: "2026-12-02",
+    title: "E-mails, pointage par QR code, sans réseau, facture électronique",
+    items: [
+      "E-mails : BuildFlow envoie lui-même les invitations, les demandes de prix aux sous-traitants, les demandes de validation, les avis d'offre non retenue et les relances de facture, au nom de votre entreprise. Un bouton « Envoyer par e-mail » apparaît à côté de « Copier » ; les réponses arrivent dans votre messagerie, et le journal des envois se lit dans Paramètres. Les notifications partent aussi par e-mail, et le lien de connexion par e-mail de la page d'accueil fonctionne.",
+      "Pointage par QR code : chaque chantier a son QR code à imprimer et à afficher sur place. On le scanne avec l'appareil photo du téléphone pour noter son arrivée et son départ, avec ou sans compte. Le bureau voit la feuille de présence du jour, corrige une ligne (la correction est tracée) et exporte en CSV.",
+      "Sans réseau : l'application s'installe sur l'écran d'accueil du téléphone. Sans connexion, elle s'ouvre, les écrans déjà consultés se relisent, et un pointage ou une note de journal saisis sur place partent d'eux-mêmes au retour du réseau. Les autres saisies, les photos et les fichiers demandent encore le réseau.",
+      "Facture électronique : chaque facture émise a son fichier UBL au format Peppol, contrôlé avant téléchargement (le contrôle dit en clair ce qui manque). La facture peut être placée dans la file « prête à transmettre » ; l'envoi sur le réseau Peppol demande un point d'accès agréé, à choisir dans Finances → Comptabilité et Peppol.",
+      "Export comptable : par période, un récapitulatif et les écritures en CSV, un dossier de factures UBL à déposer dans WinAuditor, et des fichiers WinBooks à faire valider par votre comptable. Journaux, comptes et codes TVA se règlent par entreprise.",
+      "Présences : le coût horaire d'une ligne vient de la fiche de la personne et ne peut plus être choisi par celle qui pointe.",
+    ],
+  },
+  {
     version: "2.1.0",
     date: "2026-12-02",
     title: "Les modules arrivent : du devis à la réception",

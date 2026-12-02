@@ -164,8 +164,8 @@ une personne en ligne reçoit toujours la nouvelle version. `deploy/nginx.conf` 
 
 À ne pas commencer, et à dire tel quel si on vous le demande :
 
-- le **mode hors ligne** (saisie sans réseau puis synchronisation) ;
-- l'**application mobile native** (l'application web est utilisable sur téléphone) ;
-- l'**agent WhatsApp** ;
-- l'**envoi Peppol réel** (la table `peppol_transmissions` et l'identifiant Peppol des fiches existent ; aucun point d'accès n'est branché) ;
-- **WinAuditor** (un export comptable générique suffit pour l'instant).
+- la **synchronisation hors ligne générale** (seuls le pointage et la note de journal partent d'une file ; voir « Hors connexion ») ;
+- l'**application mobile native** (l'application web s'installe sur l'écran d'accueil) ;
+- l'**agent WhatsApp** (il faut un compte WhatsApp Business et un numéro dédié) ;
+- l'**envoi Peppol réel** : le fichier UBL et la file « prête à transmettre » existent ; l'envoyeur attend le choix d'un point d'accès (contrat décrit en tête de `src/modules/finances/peppol.ts`) ;
+- un **import d'écritures WinAuditor** : l'éditeur n'en publie pas le format ; on lui remet des factures UBL.
