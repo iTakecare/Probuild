@@ -259,7 +259,7 @@ export function ValidationsPanel({ project }: { project: Project }) {
             {linkFor.url && (
               <>
                 <p className="text-sm">{t("portail.validations.linkBody", { name: memberOf.get(linkFor.memberId)?.display_name ?? "—" })}</p>
-                <LinkBox url={linkFor.url} email={memberOf.get(linkFor.memberId)?.email || undefined} subject={t("portail.validations.mailSubject", { title: linkFor.request.title })} body={t("portail.validations.mailBody", { project: project.name, title: linkFor.request.title })} />
+                <LinkBox url={linkFor.url} email={memberOf.get(linkFor.memberId)?.email || undefined} subject={t("portail.validations.mailSubject", { title: linkFor.request.title })} body={t("portail.validations.mailBody", { project: project.name, title: linkFor.request.title })} mail={{ orgId: project.org_id, projectId: project.id, kind: "validation" }} />
                 <p className="text-xs text-muted">{t("portail.validations.linkNote")}</p>
               </>
             )}

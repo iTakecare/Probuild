@@ -13,6 +13,7 @@ import { fmtDateTime, fmtEur, todayIso } from "@/lib/format";
 import { useMarkNotified, usePartnerDocuments, useProjectOrders, useProjectRequirements } from "./api";
 import { currentOffer, requirementState } from "./logic";
 import { mailto, refusalMessage } from "./messages";
+import { SendEmailButton } from "@/components/email";
 import { COMPLIANCE_TONE, CopyButton, ORDER_TONE } from "./shared";
 import type { Tender, TenderInvitation, TenderOffer } from "./types";
 
@@ -110,7 +111,13 @@ export function AwardSummary({ project, tender, invitations, offers, partners, b
                     {open === inv.id && (
                       <div className="mt-3 space-y-2">
                         <textarea className="input h-auto py-2" rows={8} readOnly value={message.body} onFocus={(e) => e.currentTarget.select()} />
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap items-start gap-2">
+                          {partner?.email && canEdit && (
+                            <SendEmailButton
+                              draft={{ orgId: org.id, projectId: project.id, kind: "consultation_refus", to: partner.email, toName: partner.contact_name ?? "", subject: message.subject, body: message.body }}
+                              onSent={() => !inv.not_retained_notified_at && notify.mutate(inv.id)}
+                            />
+                          )}
                           <CopyButton text={message.body} label={t("consultations.link.copyMessage")} />
                           {partner?.email && (
                             <a className="btn-outline" href={mailto(partner.email, message.subject, message.body)}>

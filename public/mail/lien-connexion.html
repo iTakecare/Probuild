@@ -1,0 +1,9 @@
+<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1f2937;max-width:600px;margin:0 auto;padding:24px">
+  <p style="margin:0 0 18px;font-size:13px;color:#6b7280">BuildFlow</p>
+  <p>Bonjour,</p>
+  <p>Voici votre lien de connexion à BuildFlow. Il est valable une heure et ne sert qu'une fois.</p>
+  <p style="margin:24px 0"><a href="{{ .SiteURL }}/api/auth/v1/verify?token={{ .TokenHash }}&type=magiclink&redirect_to={{ .RedirectTo }}" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600">Me connecter</a></p>
+  <p style="font-size:12px;color:#6b7280;word-break:break-all">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br>{{ .SiteURL }}/api/auth/v1/verify?token={{ .TokenHash }}&type=magiclink&redirect_to={{ .RedirectTo }}</p>
+  <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0">
+  <p style="font-size:12px;color:#6b7280;margin:0">Vous n'avez rien demandé ? Ignorez ce message : sans ce lien, personne ne peut se connecter à votre place.</p>
+</div>

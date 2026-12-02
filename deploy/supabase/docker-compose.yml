@@ -69,6 +69,9 @@ services:
       GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
       GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL:-no-reply@buildflow.vibecodestudio.io}
       GOTRUE_SMTP_SENDER_NAME: BuildFlow
+      # Lien de connexion par e-mail : objet et gabarit en français (le gabarit est servi par le frontend).
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: "Votre lien de connexion à BuildFlow"
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: ${SITE_URL}/mail/lien-connexion.html
       GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify

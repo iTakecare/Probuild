@@ -190,7 +190,7 @@ export const fr: Dict = {
     url: "Lien à transmettre",
     copyUrl: "Copier le lien",
     message: "Message prêt à envoyer",
-    noMail: "Rien n'est envoyé par BuildFlow : le message part de votre propre messagerie.",
+    noMail: "« Envoyer par e-mail » fait partir ce message de BuildFlow au nom de votre entreprise ; la réponse arrive dans votre messagerie. Vous pouvez aussi le copier.",
     copyMessage: "Copier le message",
     openMail: "Ouvrir dans ma messagerie",
     done: "C'est fait",

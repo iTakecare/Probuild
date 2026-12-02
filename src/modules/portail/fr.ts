@@ -25,7 +25,7 @@ export const fr: Dict = {
     orgAdd: "Inviter",
     orgHelp: "L'invitation crée un lien personnel à transmettre vous-même (e-mail, SMS, messagerie). La personne y choisit son mot de passe et arrive dans l'entreprise avec le rôle choisi.",
     orgNone: "Aucune invitation en attente.",
-    noMail: "L'application n'envoie pas d'e-mail : vous recevez un lien à copier.",
+    noMail: "Vous recevez un lien personnel : envoyez-le par e-mail depuis BuildFlow, ou copiez-le.",
     createLink: "Créer le lien d'invitation",
     link: "Lien d'invitation",
     linkReady: "Lien d'invitation pour {email}",

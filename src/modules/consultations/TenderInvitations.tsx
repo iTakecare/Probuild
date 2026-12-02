@@ -12,6 +12,7 @@ import { fmtDateTime, fmtEur } from "@/lib/format";
 import { useAddInvitations, useInviteLink, useRemoveInvitation } from "./api";
 import { currentOffer, pendingChange, reminderDue } from "./logic";
 import { invitationMessage, mailto } from "./messages";
+import { SendEmailButton } from "@/components/email";
 import { CopyButton, INVITATION_TONE } from "./shared";
 import type { Tender, TenderInvitation, TenderOffer } from "./types";
 
@@ -173,7 +174,8 @@ function LinkModal({ state, project, tender, partner, onClose }: { state: LinkSt
         <Field label={t("consultations.link.message")} hint={t("consultations.link.noMail")}>
           <textarea className="input h-auto py-2" rows={10} value={body} onChange={(e) => setBody(e.target.value)} />
         </Field>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-start gap-2">
+          {partner?.email && <SendEmailButton draft={{ orgId: org.id, projectId: project.id, kind: state.reminder ? "consultation_relance" : "consultation", to: partner.email, toName: partner.contact_name ?? "", subject: initial.subject, body }} />}
           <CopyButton text={body} label={t("consultations.link.copyMessage")} />
           {partner?.email && (
             <a className="btn-outline" href={mailto(partner.email, initial.subject, body)}>

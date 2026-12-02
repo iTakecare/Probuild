@@ -1,5 +1,5 @@
 /**
- * Invitations sans envoi d'e-mail : chaque invitation produit un lien personnel à copier et à transmettre.
+ * Invitations : chaque invitation produit un lien personnel, envoyé par e-mail si le serveur sait envoyer, sinon à copier.
  *  - OrgInvitationsCard : inviter un collaborateur dans l'entreprise (Paramètres, administrateur seulement) ;
  *  - MemberAccess : donner à un intervenant d'un chantier son accès à l'espace des intervenants (onglet Équipe) ;
  *  - InvitationAction : la page que le lien ouvre (/p/<jeton>), où l'invité choisit son mot de passe.
@@ -13,16 +13,18 @@ import { supabase } from "@/lib/supabase";
 import { run } from "@/lib/db";
 import { t } from "@/i18n";
 import { useAuth } from "@/app/auth";
+import { useCurrentOrg } from "@/app/org";
 import { fmtDate } from "@/lib/format";
 import type { OrgRole, ProjectMember } from "@/domain/types";
 import { Badge, Card, ErrorNote, Field, Modal, Spinner } from "@/components/ui";
+import { SendEmailButton } from "@/components/email";
 import type { TokenActionProps } from "./TokenPage";
 
 const INVITE_ROLES: OrgRole[] = ["works_manager", "site_manager", "accountant", "worker", "admin"];
 export const tokenUrl = (token: string) => `${window.location.origin}/p/${token}`;
 
-/** Lien à copier, avec un bouton qui prépare le message dans la messagerie de l'utilisateur. */
-export function LinkBox({ url, email, subject, body }: { url: string; email?: string; subject?: string; body?: string }) {
+/** Lien à transmettre : envoi par BuildFlow (mail), copie, ou message préparé dans la messagerie de l'utilisateur. */
+export function LinkBox({ url, email, subject, body, mail }: { url: string; email?: string; subject?: string; body?: string; mail?: { orgId: string; projectId?: string | null; kind?: string } }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -36,8 +38,9 @@ export function LinkBox({ url, email, subject, body }: { url: string; email?: st
   return (
     <div className="space-y-2">
       <input className="input num text-xs" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label={t("portail.invite.link")} />
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-accent" onClick={() => void copy()}>
+      <div className="flex flex-wrap items-start gap-2">
+        {mail && email && <SendEmailButton draft={{ orgId: mail.orgId, projectId: mail.projectId, kind: mail.kind, to: email, subject: subject ?? "", body: body ?? "", actionUrl: url, actionLabel: t("email.openLink") }} />}
+        <button type="button" className="btn-outline" onClick={() => void copy()}>
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           {copied ? t("portail.invite.copied") : t("portail.invite.copy")}
         </button>
@@ -115,7 +118,7 @@ export function OrgInvitationsCard({ orgId, orgName }: { orgId: string; orgName:
               <X className="h-4 w-4" />
             </button>
           </div>
-          <LinkBox url={link.url} email={link.email} subject={t("portail.invite.mailSubject", { organization: orgName })} body={t("portail.invite.mailBodyOrg", { organization: orgName })} />
+          <LinkBox url={link.url} email={link.email} subject={t("portail.invite.mailSubject", { organization: orgName })} body={t("portail.invite.mailBodyOrg", { organization: orgName })} mail={{ orgId, kind: "invitation" }} />
           <p className="mt-2 text-xs text-muted">{t("portail.invite.linkOnce")}</p>
         </div>
       )}
@@ -197,6 +200,7 @@ export function MemberAccess({ member, projectId, projectName }: { member: Proje
   const qc = useQueryClient();
   const access = useMemberAccess(projectId);
   const row = (access.data ?? []).find((a) => a.member_id === member.id);
+  const org = useCurrentOrg();
   const [link, setLink] = useState<string | null>(null);
   const invite = useMutation({
     mutationFn: () => run<string>(supabase.rpc("invite_project_member", { p_member: member.id })),
@@ -224,7 +228,7 @@ export function MemberAccess({ member, projectId, projectName }: { member: Proje
         {link && (
           <div className="space-y-3">
             <p className="text-sm">{t("portail.invite.memberReady", { email: member.email })}</p>
-            <LinkBox url={link} email={member.email} subject={t("portail.invite.mailSubjectMember", { project: projectName })} body={t("portail.invite.mailBodyMember", { project: projectName })} />
+            <LinkBox url={link} email={member.email} subject={t("portail.invite.mailSubjectMember", { project: projectName })} body={t("portail.invite.mailBodyMember", { project: projectName })} mail={{ orgId: org.id, projectId, kind: "invitation" }} />
             <p className="text-xs text-muted">{t("portail.invite.linkOnce")}</p>
           </div>
         )}
