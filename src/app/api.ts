@@ -51,6 +51,11 @@ export const usePriceRegions = (orgId: string) =>
 export const usePriceWorkTypes = (orgId: string) =>
   useQuery({ queryKey: ["price_work_types", orgId], queryFn: () => run<PriceWorkType[]>(supabase.from("price_work_types").select("*").eq("org_id", orgId).order("position")) });
 
+/** Biens de Loge que l'entreprise peut lier à un chantier (recopiés par Overlane ; vide si rien n'est relié). */
+export interface LogeProperty { id: string; loge_org_slug: string; loge_property_id: string; label: string; address: string; postal_code: string; city: string }
+export const useLogeProperties = (orgId: string) =>
+  useQuery({ queryKey: ["loge_properties", orgId], staleTime: 5 * 60_000, queryFn: () => run<LogeProperty[]>(supabase.from("loge_properties").select("id,loge_org_slug,loge_property_id,label,address,postal_code,city").eq("org_id", orgId).order("label")) });
+
 /** Paramètre du pays en vigueur aujourd'hui (TVA, autoliquidation, facturation électronique…). */
 export const useCountrySetting = <T,>(country: string, key: string) =>
   useQuery({ queryKey: ["country_setting", country, key], staleTime: 60 * 60_000, queryFn: () => run<T>(supabase.rpc("country_setting", { p_country: country, p_key: key })) });

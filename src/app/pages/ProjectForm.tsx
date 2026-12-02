@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { t } from "@/i18n";
 import { useCurrentOrg } from "@/app/org";
 import { useAuth } from "@/app/auth";
-import { useCountrySetting, useOrgUsers, usePartners, usePriceRegions, usePriceWorkTypes, useSaveProject } from "@/app/api";
+import { useCountrySetting, useLogeProperties, useOrgUsers, usePartners, usePriceRegions, usePriceWorkTypes, useSaveProject } from "@/app/api";
 import { PROJECT_STATUSES, type Project } from "@/domain/types";
 import { fmtNum } from "@/lib/format";
 import { ErrorNote, Field } from "@/components/ui";
@@ -43,6 +43,18 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
   const users = useOrgUsers(org.id);
   const vatRates = useCountrySetting<{ rate: number; label: string }[]>(org.country || "BE", "vat_rates");
   const save = useSaveProject();
+  const logeProperties = useLogeProperties(org.id);
+  const logeList = logeProperties.data ?? [];
+  const logeKey = d.loge_property_id ? `${d.loge_org_slug ?? ""}|${d.loge_property_id}` : "";
+  const logeKnown = logeList.some((p) => `${p.loge_org_slug}|${p.loge_property_id}` === logeKey);
+  /** Choix d'un bien dans la liste : la référence est reprise, et l'adresse du chantier si elle est encore vide. */
+  const pickLoge = (key: string) => {
+    const p = logeList.find((x) => `${x.loge_org_slug}|${x.loge_property_id}` === key);
+    setD((prev) => (p
+      ? { ...prev, loge_org_slug: p.loge_org_slug, loge_property_id: p.loge_property_id, loge_property_label: p.label,
+          address: prev.address || p.address, postal_code: prev.postal_code || p.postal_code, city: prev.city || p.city }
+      : { ...prev, loge_org_slug: null, loge_property_id: null, loge_property_label: null }));
+  };
 
   const coefficient = Number(regions.data?.find((r) => r.id === d.region_id)?.coefficient ?? 1) * Number(workTypes.data?.find((w) => w.id === d.work_type_id)?.coefficient ?? 1);
   const text = (v: string | null) => (v && v.trim() ? v.trim() : null);
@@ -195,17 +207,33 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
 
       <div className={legend}>{t("projects.logeLink")}</div>
       <p className="-mt-2 mb-3 text-xs text-muted">{t("projects.logeHelp")}</p>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label={t("projects.logeOrgSlug")}>
-          <input className="input" value={d.loge_org_slug ?? ""} onChange={(e) => set("loge_org_slug", e.target.value)} />
-        </Field>
-        <Field label={t("projects.logePropertyId")}>
-          <input className="input" value={d.loge_property_id ?? ""} onChange={(e) => set("loge_property_id", e.target.value)} />
-        </Field>
-        <Field label={t("projects.logePropertyLabel")}>
-          <input className="input" value={d.loge_property_label ?? ""} onChange={(e) => set("loge_property_label", e.target.value)} />
-        </Field>
-      </div>
+      {logeList.length > 0 && (
+        <div className="mb-4">
+          <Field label={t("projects.logePick")}>
+            <select className="input" value={logeKnown ? logeKey : ""} onChange={(e) => pickLoge(e.target.value)}>
+              <option value="">{t("projects.logeNone")}</option>
+              {logeList.map((p) => (
+                <option key={p.id} value={`${p.loge_org_slug}|${p.loge_property_id}`}>
+                  {p.label}{p.city ? ` · ${p.city}` : ""}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      )}
+      {(logeList.length === 0 || (logeKey !== "" && !logeKnown)) && (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label={t("projects.logeOrgSlug")}>
+            <input className="input" value={d.loge_org_slug ?? ""} onChange={(e) => set("loge_org_slug", e.target.value)} />
+          </Field>
+          <Field label={t("projects.logePropertyId")}>
+            <input className="input" value={d.loge_property_id ?? ""} onChange={(e) => set("loge_property_id", e.target.value)} />
+          </Field>
+          <Field label={t("projects.logePropertyLabel")}>
+            <input className="input" value={d.loge_property_label ?? ""} onChange={(e) => set("loge_property_label", e.target.value)} />
+          </Field>
+        </div>
+      )}
 
       <div className="mt-6 space-y-3">
         <ErrorNote error={save.error} />
