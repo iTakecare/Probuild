@@ -1,8 +1,11 @@
 /** Fiche d'une tâche du planning : création, puis modification. Les dates d'une tâche existante passent par un glissement. */
 import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Trash2, X } from "lucide-react";
 import type { Lot, Partner, ProjectMember } from "@/domain/types";
 import { ErrorNote, Field, Modal } from "@/components/ui";
+import { supabase } from "@/lib/supabase";
+import { run } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
 import { t } from "@/i18n";
 import { useDeleteTask, useSavePhase, useSaveTask } from "./api";
@@ -116,11 +119,19 @@ export function TaskModal({
   const tooEarly = !!earliest && parseIso(safeStart) < parseIso(earliest);
   const datesChanged = !!task && (safeStart !== task.start_date || end !== task.end_date);
 
+  /** § 7.5 : une tâche à check-list obligatoire ne démarre pas sans check-list complète ou dérogation (la base le refuse aussi). */
+  const runsQ = useQuery({
+    queryKey: ["checklist_runs", projectId, "task", task?.id],
+    enabled: open && !!task?.id && task.checklist_required,
+    queryFn: () => run<{ status: string }[]>(supabase.from("checklist_runs").select("status").eq("task_id", task!.id)),
+  });
+  const blocked = !!task && task.checklist_required && checklist && task.status === "planned" && (status === "in_progress" || status === "done") && !(runsQ.data ?? []).some((r) => r.status === "complete" || r.status === "waived");
+
   const subcontractors = partners.filter((p) => p.status !== "archived" && (p.kind === "subcontractor" || p.kind === "supplier" || p.id === partnerId));
   const busy = save.isPending || savePhase.isPending || remove.isPending;
 
   const submit = async () => {
-    if (!name.trim() || !canEdit) return;
+    if (!name.trim() || !canEdit || blocked) return;
     let phase: string | null = phaseId || null;
     if (phaseId === NEW_PHASE) {
       if (!newPhase.trim()) phase = null;
@@ -171,7 +182,7 @@ export function TaskModal({
             {canEdit ? t("common.cancel") : t("common.close")}
           </button>
           {canEdit && (
-            <button type="button" className="btn-primary" onClick={submit} disabled={busy || !name.trim()}>
+            <button type="button" className="btn-primary" onClick={submit} disabled={busy || !name.trim() || blocked}>
               {datesChanged ? t("planning.task.saveAndShift") : t("common.save")}
             </button>
           )}
@@ -308,6 +319,7 @@ export function TaskModal({
           <p className="mt-1 text-xs text-faint">{t("planning.task.dependencyHint")}</p>
         </div>
       </fieldset>
+      {blocked && <p className="mt-4 rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">{t("planning.task.checklistBlocked")}</p>}
       {(save.error || savePhase.error || remove.error) && (
         <div className="mt-4">
           <ErrorNote error={save.error ?? savePhase.error ?? remove.error} />

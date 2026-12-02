@@ -112,6 +112,7 @@ export const fr: Dict = {
     addDependency: "Ajouter une dépendance…",
     dependencyHint: "La tâche commence au plus tôt le jour ouvré qui suit la fin de celles-ci, plus le temps d'attente (séchage, livraison).",
     confirmDelete: "Confirmer la suppression",
+    checklistBlocked: "Cette tâche exige une check-list complète (onglet Suivi, Check-lists) ou une dérogation d'un administrateur avant de démarrer.",
   },
   shift: {
     title: "Glissement : {name}",
