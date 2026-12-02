@@ -73,6 +73,10 @@ Trois pièges rencontrés et corrigés dans le socle (migrations `2026120201910*
    Une fonction qui ne doit servir qu'à d'autres fonctions ou à des triggers porte un commentaire commençant par `[interne]` :
    `setup.sh` la ferme aux comptes connectés. Attention : une fonction appelée **par une vue** s'exécute avec les droits de celui qui lit
    la vue ; elle ne peut pas être `[interne]`, elle se protège par son propre contrôle.
+4. **Une adresse e-mail n'est prouvée que si quelqu'un l'a prouvée.** Un compte créé par un lien d'invitation remis de la main à la main
+   (`bf_create_account`) porte `app_metadata.email_unverified = true` (migration `…099600`) : son titulaire ne peut pas retirer cette marque.
+   Tout ce qui apparie par adresse (le pont Loge ↔ BuildFlow d'Overlane) ignore ces comptes. Ne jamais donner un droit à « l'adresse X »
+   sans vérifier cette marque.
 
 Après chaque migration qui touche aux droits : se connecter avec un compte d'une **autre** entreprise et vérifier qu'il ne lit ni n'écrit rien.
 
