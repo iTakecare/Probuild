@@ -1,18 +1,40 @@
 import { BookOpen } from "lucide-react";
-import type { ModuleDef } from "@/modules/types";
-import { ModulePlaceholder } from "@/components/ui";
+import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import type { ModuleDef, ProjectTabProps } from "@/modules/types";
+import { t } from "@/i18n";
+import { cn } from "@/lib/utils";
 import { fr } from "./fr";
+import { StructureEditor } from "./StructureEditor";
+import { QuotesPanel } from "./QuotesPanel";
+import { ImportPanel } from "./ImportPanel";
+import { LibraryPage } from "./LibraryPage";
 
-const POINTS = ["structure", "library", "priceClasses", "import", "versions", "cctb"].map((k) => `devis.points.${k}`);
+const SECTIONS = [
+  { path: "", labelKey: "devis.sections.structure" },
+  { path: "versions", labelKey: "devis.sections.versions" },
+  { path: "import", labelKey: "devis.sections.import" },
+];
 
-/** Onglet « Devis » de la fiche chantier (page d'attente : à remplacer par l'éditeur de devis). */
-function DevisTab() {
-  return <ModulePlaceholder titleKey="devis.title" points={POINTS} />;
-}
-
-/** Page « Bibliothèque » (page d'attente). */
-function LibraryPage() {
-  return <ModulePlaceholder titleKey="devis.libraryTitle" points={POINTS} />;
+/** Onglet « Devis » de la fiche chantier : structure chiffrée, versions de devis, import d'un métré. */
+function DevisTab({ project }: ProjectTabProps) {
+  const base = `/app/chantiers/${project.id}/devis`;
+  return (
+    <div>
+      <div className="scrollbar-none mb-5 flex gap-1.5 overflow-x-auto">
+        {SECTIONS.map((s) => (
+          <NavLink key={s.path} to={s.path ? `${base}/${s.path}` : base} end className={({ isActive }) => cn("whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium", isActive ? "bg-fg text-bg" : "bg-surface-2 text-muted hover:text-fg")}>
+            {t(s.labelKey)}
+          </NavLink>
+        ))}
+      </div>
+      <Routes>
+        <Route index element={<StructureEditor project={project} />} />
+        <Route path="versions" element={<QuotesPanel project={project} />} />
+        <Route path="import" element={<ImportPanel project={project} />} />
+        <Route path="*" element={<Navigate to={base} replace />} />
+      </Routes>
+    </div>
+  );
 }
 
 const devis: ModuleDef = {
