@@ -47,8 +47,8 @@ interface LineItem {
 
 const UNIT_OPTIONS = [
   { value: "pce", label: "Pce" },
-  { value: "m2", label: "m\u00B2" },
-  { value: "m3", label: "m\u00B3" },
+  { value: "m2", label: "m²" },
+  { value: "m3", label: "m³" },
   { value: "ml", label: "ml" },
   { value: "kg", label: "kg" },
   { value: "h", label: "Heure" },
@@ -59,14 +59,14 @@ const UNIT_OPTIONS = [
 
 const TVA_OPTIONS = [
   { value: 21, label: "21% (standard)" },
-  { value: 6, label: "6% (r\u00E9novation)" },
-  { value: 0, label: "0% (exon\u00E9r\u00E9)" },
+  { value: 6, label: "6% (rénovation)" },
+  { value: 0, label: "0% (exonéré)" },
 ];
 
 const FACTURE_TYPES = [
   { value: "facture", label: "Facture" },
   { value: "acompte", label: "Facture d'acompte" },
-  { value: "avoir", label: "Note de cr\u00E9dit" },
+  { value: "avoir", label: "Note de crédit" },
   { value: "proforma", label: "Facture proforma" },
 ];
 
@@ -292,7 +292,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
           }
         }
 
-        toast.success("Facture mise \u00E0 jour");
+        toast.success("Facture mise à jour");
       } else {
         // Create new facture
         const reference = generateReference();
@@ -341,7 +341,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
           }
         }
 
-        toast.success("Facture cr\u00E9\u00E9e avec succ\u00E8s");
+        toast.success("Facture créée avec succès");
         router.push(`/factures/${newFacture.id}`);
         return;
       }
@@ -382,7 +382,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
                 className="btn-secondary text-sm"
               >
                 <Eye className="w-4 h-4" />
-                Aper\u00E7u PDF
+                Aperçu PDF
               </button>
               <button
                 onClick={() =>
@@ -391,7 +391,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
                 className="btn-secondary text-sm"
               >
                 <Download className="w-4 h-4" />
-                T\u00E9l\u00E9charger
+                Télécharger
               </button>
               <button
                 onClick={() => window.open(`/api/peppol/facture/${factureId}/xml?download=true`, "_blank")}
@@ -449,7 +449,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
           {/* General info */}
           <div className="glass-card p-6">
             <h3 className="text-sm font-semibold text-white mb-4">
-              Informations g\u00E9n\u00E9rales
+              Informations générales
             </h3>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -478,7 +478,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
                   onChange={(e) => setClientId(e.target.value)}
                   className="input-field w-full"
                 >
-                  <option value="">S\u00E9lectionner un client...</option>
+                  <option value="">Sélectionner un client...</option>
                   {clients.map((client: any) => (
                     <option key={client.id} value={client.id}>
                       {client.first_name} {client.last_name}
@@ -529,7 +529,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
 
               <div>
                 <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                  D\u00E9lai de paiement
+                  Délai de paiement
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -551,7 +551,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
                   type="text"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Ex: Travaux de r\u00E9novation — Phase 1"
+                  placeholder="Ex: Travaux de rénovation — Phase 1"
                   className="input-field w-full"
                 />
               </div>
@@ -565,7 +565,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
                   onChange={(e) => setDescription(e.target.value)}
                   rows={2}
                   className="input-field w-full resize-none"
-                  placeholder="Description d\u00E9taill\u00E9e..."
+                  placeholder="Description détaillée..."
                 />
               </div>
             </div>
@@ -706,10 +706,10 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
 
             <div className="grid grid-cols-[40px_120px_1fr_80px_90px_110px_110px_40px] gap-2 mb-2 px-2">
               <span className="text-[10px] font-semibold text-slate-500 uppercase">#</span>
-              <span className="text-[10px] font-semibold text-slate-500 uppercase">Cat\u00E9gorie</span>
+              <span className="text-[10px] font-semibold text-slate-500 uppercase">Catégorie</span>
               <span className="text-[10px] font-semibold text-slate-500 uppercase">Description</span>
-              <span className="text-[10px] font-semibold text-slate-500 uppercase">Qt\u00E9</span>
-              <span className="text-[10px] font-semibold text-slate-500 uppercase">Unit\u00E9</span>
+              <span className="text-[10px] font-semibold text-slate-500 uppercase">Qté</span>
+              <span className="text-[10px] font-semibold text-slate-500 uppercase">Unité</span>
               <span className="text-[10px] font-semibold text-slate-500 uppercase">P.U. HTVA</span>
               <span className="text-[10px] font-semibold text-slate-500 uppercase text-right">Total</span>
               <span></span>
@@ -832,7 +832,7 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
         {/* Right: Summary */}
         <div className="space-y-6">
           <div className="glass-card p-6 sticky top-6">
-            <h3 className="text-sm font-semibold text-white mb-4">R\u00E9sum\u00E9</h3>
+            <h3 className="text-sm font-semibold text-white mb-4">Résumé</h3>
 
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
@@ -853,13 +853,13 @@ export default function FactureEditor({ factureId }: FactureEditorProps) {
                 />
                 <span className="text-xs text-slate-500">%</span>
                 <span className="text-sm text-red-400 font-medium ml-auto">
-                  {discountPercent > 0 ? `-${formatCurrency(totals.discountAmount)}` : "\u2014"}
+                  {discountPercent > 0 ? `-${formatCurrency(totals.discountAmount)}` : "—"}
                 </span>
               </div>
 
               {discountPercent > 0 && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Apr\u00E8s remise</span>
+                  <span className="text-slate-400">Après remise</span>
                   <span className="text-white font-medium">{formatCurrency(totals.subtotalAfterDiscount)}</span>
                 </div>
               )}

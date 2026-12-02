@@ -125,7 +125,7 @@ export function FactureDocument({
       title={`${docTypeLabel} ${facture.reference}`}
       author={company.name}
       subject={facture.subject}
-      creator="ProBuild SaaS"
+      creator="BuildFlow SaaS"
     >
       <Page size="A4" style={styles.page}>
         {/* Header */}

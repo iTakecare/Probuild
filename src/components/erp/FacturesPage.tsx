@@ -73,8 +73,8 @@ export default function FacturesPage() {
   const tabs = [
     { id: "tous", label: "Toutes", count: stats?.total ?? 0 },
     { id: "brouillon", label: "Brouillons", count: stats?.brouillon ?? 0 },
-    { id: "envoyee", label: "Envoy\u00e9es", count: stats?.envoyee ?? 0 },
-    { id: "payee", label: "Pay\u00e9es", count: stats?.payee ?? 0 },
+    { id: "envoyee", label: "Envoyées", count: stats?.envoyee ?? 0 },
+    { id: "payee", label: "Payées", count: stats?.payee ?? 0 },
     { id: "en_retard", label: "En retard", count: stats?.en_retard ?? 0 },
   ];
 
@@ -86,7 +86,7 @@ export default function FacturesPage() {
     const clientEmail = facture.client?.email || "";
     setEmailTo(clientEmail);
     setEmailSubject(`Facture ${facture.reference || ""}`);
-    setEmailMessage("Veuillez trouver ci-joint notre facture. N\u2019h\u00e9sitez pas \u00e0 nous contacter pour toute question.");
+    setEmailMessage("Veuillez trouver ci-joint notre facture. N'hésitez pas à nous contacter pour toute question.");
     setEmailModal({ facture });
   };
 
@@ -111,10 +111,10 @@ export default function FacturesPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      toast.success(data.pdf_attached ? "Facture envoy\u00e9e avec PDF joint" : "Email envoy\u00e9 (sans PDF)");
+      toast.success(data.pdf_attached ? "Facture envoyée avec PDF joint" : "Email envoyé (sans PDF)");
       setEmailModal(null);
     } catch (err: any) {
-      toast.error(err.message || "Erreur lors de l\u2019envoi");
+      toast.error(err.message || "Erreur lors de l'envoi");
     } finally {
       setSendingEmail(false);
     }
@@ -130,7 +130,7 @@ export default function FacturesPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      toast.success("Relance envoy\u00e9e");
+      toast.success("Relance envoyée");
     } catch (err: any) {
       toast.error(err.message || "Erreur lors de la relance");
     } finally {
@@ -151,7 +151,7 @@ export default function FacturesPage() {
               <p className="text-2xl font-bold text-white">
                 {formatCurrencyCompact(stats?.montant_total ?? 0)}
               </p>
-              <p className="text-xs text-slate-500">Total factur\u00e9</p>
+              <p className="text-xs text-slate-500">Total facturé</p>
             </div>
           </div>
         </div>
@@ -164,7 +164,7 @@ export default function FacturesPage() {
               <p className="text-2xl font-bold text-white">
                 {formatCurrencyCompact(stats?.montant_paye ?? 0)}
               </p>
-              <p className="text-xs text-slate-500">Montant encaiss\u00e9</p>
+              <p className="text-xs text-slate-500">Montant encaissé</p>
             </div>
           </div>
         </div>
@@ -241,7 +241,7 @@ export default function FacturesPage() {
         <EmptyState
           icon={CreditCard}
           title="Aucune facture"
-          description={search ? "Aucune facture ne correspond \u00e0 votre recherche." : "Cr\u00e9ez votre premi\u00e8re facture ou convertissez un devis."}
+          description={search ? "Aucune facture ne correspond à votre recherche." : "Créez votre première facture ou convertissez un devis."}
           action={
             !search
               ? { label: "Nouvelle facture", onClick: () => router.push("/factures/nouveau"), icon: Plus }
@@ -254,13 +254,13 @@ export default function FacturesPage() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-dashboard-border">
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">R\u00e9f\u00e9rence</th>
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Référence</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Client</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Montant</th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Pay\u00e9</th>
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Payé</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Architecte</th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">\u00c9ch\u00e9ance</th>
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Échéance</th>
                   <th className="px-6 py-4"></th>
                 </tr>
               </thead>
@@ -281,14 +281,14 @@ export default function FacturesPage() {
                     >
                       <td className="px-6 py-4">
                         <span className="text-sm font-mono font-semibold text-accent-blue">
-                          {facture.reference || "\u2014"}
+                          {facture.reference || "—"}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <p className="text-sm font-medium text-white">
                           {facture.client
                             ? `${facture.client.first_name} ${facture.client.last_name}`
-                            : "\u2014"}
+                            : "—"}
                         </p>
                         <p className="text-xs text-slate-500">
                           {facture.client?.company_name || "Particulier"}
@@ -341,14 +341,14 @@ export default function FacturesPage() {
                       </td>
                       <td className="px-6 py-4">
                         <span className="text-sm text-slate-500">
-                          {facture.due_date ? formatDate(facture.due_date) : "\u2014"}
+                          {facture.due_date ? formatDate(facture.due_date) : "—"}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <button
                             className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white"
-                            title="Aper\u00e7u PDF"
+                            title="Aperçu PDF"
                             onClick={(e) => {
                               e.stopPropagation();
                               window.open(`/api/pdf/facture/${facture.id}`, "_blank");
@@ -358,7 +358,7 @@ export default function FacturesPage() {
                           </button>
                           <button
                             className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white"
-                            title="T\u00e9l\u00e9charger PDF"
+                            title="Télécharger PDF"
                             onClick={(e) => {
                               e.stopPropagation();
                               window.open(`/api/pdf/facture/${facture.id}?download=true`, "_blank");
@@ -460,7 +460,7 @@ export default function FacturesPage() {
           <div className="bg-dashboard-card/50 rounded-lg p-3 border border-dashboard-border">
             <p className="text-[10px] text-slate-500 flex items-center gap-1.5">
               <FileText className="w-3 h-3" />
-              Le PDF de la facture sera g\u00e9n\u00e9r\u00e9 et joint automatiquement
+              Le PDF de la facture sera généré et joint automatiquement
             </p>
           </div>
           <div className="flex justify-end gap-3 pt-2">

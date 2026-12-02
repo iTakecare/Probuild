@@ -65,7 +65,7 @@ export default function WebsiteRenderer({
             </div>
             <div className="min-w-0">
               <p className="text-sm font-extrabold tracking-tight text-white truncate">{companyName}</p>
-              <p className="text-[11px] text-slate-400 truncate">ProBuild Website</p>
+              <p className="text-[11px] text-slate-400 truncate">BuildFlow Website</p>
             </div>
           </div>
 
@@ -151,7 +151,7 @@ export default function WebsiteRenderer({
                             ))}
                           </div>
                           <p className="text-[11px] text-slate-500 mt-4">
-                            Site généré depuis ProBuild (blocs de contenu).
+                            Site généré depuis BuildFlow (blocs de contenu).
                           </p>
                         </div>
                       </div>
@@ -266,7 +266,7 @@ export default function WebsiteRenderer({
         <div className="max-w-6xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
             <p className="text-sm font-extrabold text-white">{companyName}</p>
-            <p className="text-xs text-slate-500 mt-2">Site propulsé par ProBuild.</p>
+            <p className="text-xs text-slate-500 mt-2">Site propulsé par BuildFlow.</p>
           </div>
           <div>
             <p className="text-xs font-semibold text-slate-300">Contact</p>

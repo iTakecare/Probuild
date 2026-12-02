@@ -147,9 +147,9 @@ export default function AidePage() {
   return (
     <div className="space-y-6 animate-fadeIn">
       <div className="glass-card p-6">
-        <h2 className="text-lg font-semibold text-white">Architecture globale ProBuild</h2>
+        <h2 className="text-lg font-semibold text-white">Architecture globale BuildFlow</h2>
           <p className="text-sm text-slate-400 mt-2 max-w-3xl">
-            ProBuild est pense comme un ecosysteme connecte: chaque module lit les donnees des autres,
+            BuildFlow est pense comme un ecosysteme connecte: chaque module lit les donnees des autres,
             met a jour les indicateurs automatiquement et alimente la suite du flux. Objectif: aucune
             donnee n&apos;est saisie deux fois.
           </p>

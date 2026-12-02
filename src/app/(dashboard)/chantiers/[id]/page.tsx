@@ -10,7 +10,7 @@ export default function ChantierDetailRoute() {
 
   return (
     <>
-      <Header title="D\u00E9tail Chantier" subtitle="Suivi de projet" />
+      <Header title="Détail Chantier" subtitle="Suivi de projet" />
       <div className="p-6 lg:p-8">
         <ProjectDetail projectId={chantierId} />
       </div>

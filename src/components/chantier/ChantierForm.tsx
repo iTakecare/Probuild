@@ -21,7 +21,7 @@ const STATUS_OPTIONS = [
   { value: "planification", label: "Planification" },
   { value: "en_cours", label: "En cours" },
   { value: "pause", label: "En pause" },
-  { value: "termine", label: "Termin\u00E9" },
+  { value: "termine", label: "Terminé" },
 ];
 
 const PRIORITY_OPTIONS = [
@@ -107,11 +107,11 @@ export default function ChantierForm() {
         console.warn("Default lots init failed:", lotsError);
       }
 
-      toast.success("Chantier cr\u00E9\u00E9 avec succ\u00E8s");
+      toast.success("Chantier créé avec succès");
       router.push(`/chantiers/${newProject.id}`);
     } catch (error: any) {
       console.error("Save error:", error);
-      toast.error(error.message || "Erreur lors de la cr\u00E9ation");
+      toast.error(error.message || "Erreur lors de la création");
     } finally {
       setSaving(false);
     }
@@ -134,7 +134,7 @@ export default function ChantierForm() {
           className="btn-primary text-sm"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          Cr\u00E9er le chantier
+          Créer le chantier
         </button>
       </div>
 
@@ -150,7 +150,7 @@ export default function ChantierForm() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ex: R\u00E9novation Villa Lambert"
+              placeholder="Ex: Rénovation Villa Lambert"
               className="input-field w-full"
             />
           </div>
@@ -162,7 +162,7 @@ export default function ChantierForm() {
               onChange={(e) => setClientId(e.target.value)}
               className="input-field w-full"
             >
-              <option value="">S\u00E9lectionner un client...</option>
+              <option value="">Sélectionner un client...</option>
               {clients.map((client: any) => (
                 <option key={client.id} value={client.id}>
                   {client.first_name} {client.last_name}
@@ -182,7 +182,7 @@ export default function ChantierForm() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Priorit\u00E9</label>
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">Priorité</label>
             <select value={priority} onChange={(e) => setPriority(e.target.value)} className="input-field w-full">
               {PRIORITY_OPTIONS.map((p) => (
                 <option key={p.value} value={p.value}>{p.label}</option>
@@ -231,7 +231,7 @@ export default function ChantierForm() {
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="Rue, num\u00E9ro"
+              placeholder="Rue, numéro"
               className="input-field w-full"
             />
           </div>
@@ -267,7 +267,7 @@ export default function ChantierForm() {
         </h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Date de d\u00E9but</label>
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">Date de début</label>
             <input
               type="date"
               value={startDate}
@@ -276,7 +276,7 @@ export default function ChantierForm() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Date de fin pr\u00E9vue</label>
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">Date de fin prévue</label>
             <input
               type="date"
               value={endDate}

@@ -168,15 +168,29 @@ body {
   }
 
   .btn-secondary {
-    @apply px-4 py-2 bg-dashboard-card hover:bg-dashboard-cardHover text-slate-300
+    @apply px-4 py-2 bg-dashboard-card hover:bg-dashboard-cardHover
            border border-dashboard-border rounded-xl font-medium text-sm
            transition-all duration-200 flex items-center gap-2;
+    color: rgb(var(--text-secondary));
   }
 
   .input-field {
     @apply w-full px-4 py-2.5 bg-dashboard-card border border-dashboard-border rounded-xl
-           text-white placeholder-slate-500 text-sm focus:outline-none focus:border-accent-blue/50
+           text-sm focus:outline-none focus:border-accent-blue/50
            focus:ring-1 focus:ring-accent-blue/20 transition-all duration-200;
+    color: rgb(var(--text-primary));
+  }
+
+  .input-field::placeholder {
+    color: rgb(var(--text-muted));
+  }
+
+  /* Hide browser password manager icons that overlap with custom icons */
+  .input-field::-webkit-credentials-auto-fill-button,
+  .input-field::-webkit-contacts-auto-fill-button {
+    visibility: hidden;
+    position: absolute;
+    right: 0;
   }
 
   .input-field-sm {

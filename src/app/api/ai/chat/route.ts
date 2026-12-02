@@ -2,17 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY || "",
-});
+function getAnthropicClient() {
+  return new Anthropic({
+    apiKey: process.env.ANTHROPIC_API_KEY || "",
+  });
+}
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_ROLE_KEY || ""
-);
+function getSupabaseClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL || "",
+    process.env.SUPABASE_SERVICE_ROLE_KEY || ""
+  );
+}
 
 const SYSTEM_PROMPTS: Record<string, string> = {
-  chat: `Tu es l'assistant IA de ProBuild, une plateforme de gestion pour les entreprises belges du BTP (bâtiment et travaux publics).
+  chat: `Tu es l'assistant IA de BuildFlow, une plateforme de gestion pour les entreprises belges du BTP (bâtiment et travaux publics).
 Tu es expert en:
 - Construction et rénovation en Belgique
 - Normes et réglementations belges (NIT CSTC, NBN, Eurocode)
@@ -109,6 +113,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Message is required" }, { status: 400 });
     }
 
+    const supabase = getSupabaseClient();
+
     // Get conversation history if conversation_id is provided
     let conversationHistory: { role: string; content: string }[] = [];
     if (conversation_id) {
@@ -134,6 +140,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Call Claude API
+    const anthropic = getAnthropicClient();
     const response = await anthropic.messages.create({
       model: "claude-sonnet-4-20250514",
       max_tokens: 4096,

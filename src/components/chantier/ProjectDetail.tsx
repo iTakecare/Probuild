@@ -24,20 +24,22 @@ import PhotoGallery from "./PhotoGallery";
 import PhaseTimeline from "./PhaseTimeline";
 import BudgetTracker from "./BudgetTracker";
 import ProjectDocuments from "./ProjectDocuments";
+import TeamAssignments from "./TeamAssignments";
 
 const statusConfig: Record<string, { label: string; class: string }> = {
   planification: { label: "Planification", class: "badge-purple" },
   en_cours: { label: "En cours", class: "badge-blue" },
   pause: { label: "En pause", class: "badge-orange" },
-  termine: { label: "Termin\u00E9", class: "badge-green" },
-  annule: { label: "Annul\u00E9", class: "badge-red" },
+  termine: { label: "Terminé", class: "badge-green" },
+  annule: { label: "Annulé", class: "badge-red" },
 };
 
 const tabs = [
   { id: "overview", label: "Vue d'ensemble", icon: Building2 },
   { id: "timeline", label: "Phases", icon: Layers },
-  { id: "tasks", label: "T\u00E2ches", icon: ClipboardList },
+  { id: "tasks", label: "Tâches", icon: ClipboardList },
   { id: "budget", label: "Budget", icon: Euro },
+  { id: "team", label: "Équipe", icon: Users },
   { id: "photos", label: "Photos", icon: Image },
   { id: "documents", label: "Documents", icon: FileText },
 ];
@@ -63,7 +65,7 @@ export default function ProjectDetail({ projectId }: ProjectDetailProps) {
   if (!project) {
     return (
       <div className="glass-card p-8 text-center">
-        <p className="text-slate-400">Chantier non trouv\u00E9</p>
+        <p className="text-slate-400">Chantier non trouvé</p>
       </div>
     );
   }
@@ -144,14 +146,14 @@ export default function ProjectDetail({ projectId }: ProjectDetailProps) {
             </span>
             {p.spent > 0 && (
               <span className="text-xs text-slate-500 ml-2">
-                ({formatCurrency(p.spent)} d\u00E9pens\u00E9)
+                ({formatCurrency(p.spent)} dépensé)
               </span>
             )}
           </div>
           <div className="p-4 rounded-xl bg-dashboard-card border border-dashboard-border">
             <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
               <ClipboardList className="w-3.5 h-3.5" />
-              T\u00E2ches
+              Tâches
             </div>
             <span className="text-lg font-bold text-white">
               {doneTasks}/{totalTasks}
@@ -160,11 +162,11 @@ export default function ProjectDetail({ projectId }: ProjectDetailProps) {
           <div className="p-4 rounded-xl bg-dashboard-card border border-dashboard-border">
             <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
               <Calendar className="w-3.5 h-3.5" />
-              P\u00E9riode
+              Période
             </div>
             <span className="text-sm font-medium text-white">
-              {p.start_date ? formatDate(p.start_date) : "\u2014"}
-              {p.end_date && ` \u2192 ${formatDate(p.end_date)}`}
+              {p.start_date ? formatDate(p.start_date) : "—"}
+              {p.end_date && ` → ${formatDate(p.end_date)}`}
             </span>
           </div>
         </div>
@@ -196,20 +198,20 @@ export default function ProjectDetail({ projectId }: ProjectDetailProps) {
             <h3 className="text-sm font-semibold text-white mb-4">Informations</h3>
             <div className="space-y-3">
               <InfoRow label="Statut" value={statusInfo.label} />
-              <InfoRow label="Priorit\u00E9" value={p.priority || "\u2014"} />
+              <InfoRow label="Priorité" value={p.priority || "—"} />
               <InfoRow label="Budget" value={formatCurrency(p.budget || 0)} />
-              <InfoRow label="D\u00E9pens\u00E9" value={formatCurrency(p.spent || 0)} />
-              <InfoRow label="D\u00E9but" value={p.start_date ? formatDate(p.start_date) : "\u2014"} />
-              <InfoRow label="Fin pr\u00E9vue" value={p.end_date ? formatDate(p.end_date) : "\u2014"} />
-              <InfoRow label="Cr\u00E9\u00E9 le" value={formatDate(p.created_at)} />
+              <InfoRow label="Dépensé" value={formatCurrency(p.spent || 0)} />
+              <InfoRow label="Début" value={p.start_date ? formatDate(p.start_date) : "—"} />
+              <InfoRow label="Fin prévue" value={p.end_date ? formatDate(p.end_date) : "—"} />
+              <InfoRow label="Créé le" value={formatDate(p.created_at)} />
             </div>
           </div>
           <div className="glass-card p-6">
             <h3 className="text-sm font-semibold text-white mb-4">Localisation</h3>
             <div className="space-y-3">
-              <InfoRow label="Adresse" value={p.address || "\u2014"} />
-              <InfoRow label="Code postal" value={p.postal_code || "\u2014"} />
-              <InfoRow label="Ville" value={p.city || "\u2014"} />
+              <InfoRow label="Adresse" value={p.address || "—"} />
+              <InfoRow label="Code postal" value={p.postal_code || "—"} />
+              <InfoRow label="Ville" value={p.city || "—"} />
             </div>
           </div>
         </div>
@@ -229,6 +231,10 @@ export default function ProjectDetail({ projectId }: ProjectDetailProps) {
 
       {activeTab === "photos" && (
         <PhotoGallery projectId={projectId} />
+      )}
+
+      {activeTab === "team" && (
+        <TeamAssignments projectId={projectId} />
       )}
 
       {activeTab === "documents" && (

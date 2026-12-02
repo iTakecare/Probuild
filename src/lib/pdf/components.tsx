@@ -1,5 +1,5 @@
 /**
- * Shared PDF components for ProBuild
+ * Shared PDF components for BuildFlow
  * Uses @react-pdf/renderer
  */
 import React from "react";

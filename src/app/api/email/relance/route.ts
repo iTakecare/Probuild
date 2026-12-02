@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(request: NextRequest) {
   try {
+    const supabaseAdmin = createAdminClient();
     const { facture_id } = await request.json();
 
     if (!facture_id) {
@@ -38,7 +34,7 @@ export async function POST(request: NextRequest) {
       const resend = new Resend(process.env.RESEND_API_KEY);
 
       await resend.emails.send({
-        from: "ProBuild <noreply@probuild.be>",
+        from: "BuildFlow <noreply@buildflow.be>",
         to: [clientEmail],
         subject: `Rappel - Facture ${facture.reference || ""} en attente`,
         html: `

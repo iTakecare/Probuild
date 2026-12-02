@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Building2, Mail, Lock, User, Phone, Loader2, Briefcase } from "lucide-react";
+import { Workflow, Mail, Lock, User, Phone, Loader2, Briefcase } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function RegisterPage() {
@@ -107,10 +107,10 @@ export default function RegisterPage() {
     <div className="animate-fadeIn">
       <div className="text-center mb-8">
         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent-blue to-accent-purple flex items-center justify-center mx-auto mb-4">
-          <Building2 className="w-7 h-7 text-white" />
+          <Workflow className="w-7 h-7 text-white" />
         </div>
         <h1 className="text-2xl font-bold text-white">Créer un compte</h1>
-        <p className="text-sm text-slate-500 mt-1">Lancez votre plateforme ProBuild</p>
+        <p className="text-sm text-slate-500 mt-1">Lancez votre plateforme BuildFlow</p>
       </div>
 
       <div className="glass-card p-8">

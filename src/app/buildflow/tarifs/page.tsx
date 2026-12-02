@@ -5,9 +5,9 @@ import Reveal from "@/components/marketing/Reveal";
 import { clsx } from "clsx";
 
 export const metadata: Metadata = {
-  title: "Tarifs | ProBuild",
+  title: "Tarifs | BuildFlow",
   description:
-    "Tarification ProBuild: une plateforme connectée (CRM, ERP, chantier, lots, sous-traitants, planning, portails, DIU, UBL/Peppol) adaptée à votre taille et vos modules activés.",
+    "Tarification BuildFlow: une plateforme connectée (CRM, ERP, chantier, lots, sous-traitants, planning, portails, DIU, UBL/Peppol) adaptée à votre taille et vos modules activés.",
 };
 
 type Plan = {
@@ -146,7 +146,7 @@ function PlanCard({ plan }: { plan: Plan }) {
 
         <div className="mt-6">
           <Link
-            href="/probuild#contact"
+            href="/buildflow#contact"
             className={clsx(
               "inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold shadow-sm transition-colors",
               plan.highlight
@@ -167,14 +167,14 @@ function PlanCard({ plan }: { plan: Plan }) {
   );
 }
 
-export default function ProbuildPricingPage() {
+export default function BuildflowPricingPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 md:py-16">
       <Reveal>
         <SectionTitle
           eyebrow="Tarifs"
           title="Un prix aligné sur votre flux, pas sur des cases."
-          desc="ProBuild est modulaire. Le tarif dépend principalement du nombre d'utilisateurs, des modules activés, et du volume de chantiers. On démarre avec un périmètre clair, puis on active le reste quand les données sont prêtes."
+          desc="BuildFlow est modulaire. Le tarif dépend principalement du nombre d'utilisateurs, des modules activés, et du volume de chantiers. On démarre avec un périmètre clair, puis on active le reste quand les données sont prêtes."
         />
       </Reveal>
 
@@ -237,7 +237,7 @@ export default function ProbuildPricingPage() {
                   propose une configuration et un plan de déploiement.
                 </p>
                 <Link
-                  href="/probuild#contact"
+                  href="/buildflow#contact"
                   className="mt-4 inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white shadow-sm"
                   style={{
                     background: "linear-gradient(90deg, rgba(37,99,235,1) 0%, rgba(249,115,22,1) 100%)",

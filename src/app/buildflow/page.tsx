@@ -68,7 +68,7 @@ function SectionTitle({ eyebrow, title, desc }: { eyebrow: string; title: string
   );
 }
 
-export default function ProbuildLandingPage() {
+export default function BuildflowLandingPage() {
   return (
     <>
       {/* Hero */}
@@ -77,7 +77,7 @@ export default function ProbuildLandingPage() {
           <Reveal>
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200/70 bg-white/70 px-3 py-1 text-[11px] font-semibold text-slate-700">
               <Wand2 className="w-3.5 h-3.5 text-blue-700" />
-              ProBuild: CRM + ERP + Chantier, connectés de bout en bout.
+              BuildFlow: CRM + ERP + Chantier, connectés de bout en bout.
             </div>
           </Reveal>
 
@@ -96,7 +96,7 @@ export default function ProbuildLandingPage() {
 
               <Reveal delayMs={140}>
                 <p className="mt-5 text-base md:text-lg text-slate-700 leading-relaxed max-w-xl">
-                  ProBuild relie vos données <span className="font-semibold">commerciales</span>,{" "}
+                  BuildFlow relie vos données <span className="font-semibold">commerciales</span>,{" "}
                   <span className="font-semibold">financières</span> et{" "}
                   <span className="font-semibold">terrain</span> pour suivre la marge, éviter les retards et
                   industrialiser les documents.
@@ -106,7 +106,7 @@ export default function ProbuildLandingPage() {
               <Reveal delayMs={190}>
                 <div className="mt-7 flex flex-col sm:flex-row gap-3">
                   <Link
-                    href="/probuild#contact"
+                    href="/buildflow#contact"
                     className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-semibold text-white shadow-sm"
                     style={{
                       background:
@@ -116,7 +116,7 @@ export default function ProbuildLandingPage() {
                     Demander une démo <ArrowRight className="w-4 h-4" />
                   </Link>
                   <Link
-                    href="/probuild/modules"
+                    href="/buildflow/modules"
                     className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-semibold border border-slate-200/70 bg-white/70 hover:bg-white transition-colors text-slate-900"
                   >
                     Voir les modules
@@ -192,7 +192,7 @@ export default function ProbuildLandingPage() {
           <SectionTitle
             eyebrow="Architecture globale"
             title="Tout est connecté, sans ressaisie"
-            desc="ProBuild fonctionne comme un écosystème: chaque étape reprend les données existantes, recalcule les indicateurs et prépare la suivante."
+            desc="BuildFlow fonctionne comme un écosystème: chaque étape reprend les données existantes, recalcule les indicateurs et prépare la suivante."
           />
         </Reveal>
 
@@ -263,7 +263,7 @@ export default function ProbuildLandingPage() {
               </p>
             </div>
             <Link
-              href="/probuild/modules"
+              href="/buildflow/modules"
               className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold border border-slate-200/70 bg-white hover:bg-slate-50 transition-colors text-slate-900"
             >
               Explorer les modules <ArrowRight className="w-4 h-4" />
@@ -287,7 +287,7 @@ export default function ProbuildLandingPage() {
             <div className="mt-6 space-y-3">
               {[
                 {
-                  q: "ProBuild remplace-t-il Excel et les outils existants ?",
+                  q: "BuildFlow remplace-t-il Excel et les outils existants ?",
                   a: "L'objectif est de centraliser les données clés (devis, lots, planning, documents, facturation). Vous pouvez démarrer par un périmètre (ex: devis/factures) puis étendre au chantier.",
                 },
                 {
@@ -300,7 +300,7 @@ export default function ProbuildLandingPage() {
                 },
                 {
                   q: "Peppol est-il obligatoire ?",
-                  a: "En Belgique, la conformité peut être un sujet. ProBuild génère un UBL (et peut simuler l'envoi via mock). Le workflow de validation (architecte) est traçable.",
+                  a: "En Belgique, la conformité peut être un sujet. BuildFlow génère un UBL (et peut simuler l'envoi via mock). Le workflow de validation (architecte) est traçable.",
                 },
               ].map((it) => (
                 <Reveal key={it.q}>

@@ -1,14 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import React from "react";
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
 
 export async function POST(request: NextRequest) {
   try {
+    const supabaseAdmin = createAdminClient();
     const { devis_id, to_email, subject, message } = await request.json();
 
     if (!devis_id || !to_email) {
@@ -67,7 +63,7 @@ export async function POST(request: NextRequest) {
     const clientName = (devis as any).client
       ? `${(devis as any).client.first_name} ${(devis as any).client.last_name}`
       : "client";
-    const companyName = company?.name || "ProBuild";
+    const companyName = company?.name || "BuildFlow";
 
     const htmlContent = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f9fafb; padding: 20px;">
@@ -85,7 +81,7 @@ export async function POST(request: NextRequest) {
           <div style="background: #f1f5f9; border-radius: 8px; padding: 16px; margin: 20px 0;">
             <table style="width: 100%; border-collapse: collapse;">
               <tr>
-                <td style="padding: 4px 0; color: #64748b; font-size: 13px;">R\u00e9f\u00e9rence</td>
+                <td style="padding: 4px 0; color: #64748b; font-size: 13px;">Référence</td>
                 <td style="padding: 4px 0; color: #1e293b; font-size: 13px; font-weight: 600; text-align: right;">${devis.reference || "N/A"}</td>
               </tr>
               <tr>
@@ -96,20 +92,20 @@ export async function POST(request: NextRequest) {
                 <td style="padding: 4px 0; color: #64748b; font-size: 13px;">Montant TTC</td>
                 <td style="padding: 4px 0; color: #3b82f6; font-size: 16px; font-weight: 700; text-align: right;">${(devis.total_ttc || 0).toLocaleString("fr-BE", { style: "currency", currency: "EUR" })}</td>
               </tr>
-              ${devis.valid_until ? `
+              ${(devis as any).valid_until ? `
               <tr>
                 <td style="padding: 4px 0; color: #64748b; font-size: 13px;">Valide jusqu'au</td>
-                <td style="padding: 4px 0; color: #1e293b; font-size: 13px; text-align: right;">${new Date(devis.valid_until).toLocaleDateString("fr-BE")}</td>
+                <td style="padding: 4px 0; color: #1e293b; font-size: 13px; text-align: right;">${new Date((devis as any).valid_until).toLocaleDateString("fr-BE")}</td>
               </tr>` : ""}
             </table>
           </div>
 
-          ${pdfAttachment ? '<p style="color: #475569; font-size: 13px;">Le devis d\u00e9taill\u00e9 est joint \u00e0 cet email au format PDF.</p>' : ""}
+          ${pdfAttachment ? '<p style="color: #475569; font-size: 13px;">Le devis détaillé est joint à cet email au format PDF.</p>' : ""}
 
           <p style="color: #475569; font-size: 14px; margin-top: 24px;">Cordialement,<br/><strong>${companyName}</strong></p>
         </div>
         <p style="text-align: center; color: #94a3b8; font-size: 11px; margin-top: 16px;">
-          Envoy\u00e9 via ProBuild
+          Envoyé via BuildFlow
         </p>
       </div>
     `;
@@ -120,7 +116,7 @@ export async function POST(request: NextRequest) {
       const resend = new Resend(process.env.RESEND_API_KEY);
 
       const emailOptions: any = {
-        from: `${companyName} <noreply@probuild.be>`,
+        from: `${companyName} <noreply@buildflow.be>`,
         to: [to_email],
         subject: subject || `Devis ${devis.reference || ""} - ${companyName}`,
         html: htmlContent,

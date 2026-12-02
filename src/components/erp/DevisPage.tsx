@@ -75,9 +75,9 @@ export default function DevisPage() {
   const tabs = [
     { id: "tous", label: "Tous", count: stats?.total ?? 0 },
     { id: "brouillon", label: "Brouillons", count: stats?.brouillon ?? 0 },
-    { id: "envoye", label: "Envoy\u00e9s", count: stats?.envoye ?? 0 },
-    { id: "accepte", label: "Accept\u00e9s", count: stats?.accepte ?? 0 },
-    { id: "refuse", label: "Refus\u00e9s", count: stats?.refuse ?? 0 },
+    { id: "envoye", label: "Envoyés", count: stats?.envoye ?? 0 },
+    { id: "accepte", label: "Acceptés", count: stats?.accepte ?? 0 },
+    { id: "refuse", label: "Refusés", count: stats?.refuse ?? 0 },
   ];
 
   const acceptRate = stats && stats.total > 0 ? Math.round((stats.accepte / stats.total) * 100) : 0;
@@ -86,7 +86,7 @@ export default function DevisPage() {
     const clientEmail = devis.client?.email || "";
     setEmailTo(clientEmail);
     setEmailSubject(`Devis ${devis.reference || ""}`);
-    setEmailMessage("Veuillez trouver ci-joint notre devis pour votre projet. N\u2019h\u00e9sitez pas \u00e0 nous contacter pour toute question.");
+    setEmailMessage("Veuillez trouver ci-joint notre devis pour votre projet. N'hésitez pas à nous contacter pour toute question.");
     setEmailModal({ devis });
   };
 
@@ -111,10 +111,10 @@ export default function DevisPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      toast.success(data.pdf_attached ? "Devis envoy\u00e9 avec PDF joint" : "Email envoy\u00e9 (sans PDF)");
+      toast.success(data.pdf_attached ? "Devis envoyé avec PDF joint" : "Email envoyé (sans PDF)");
       setEmailModal(null);
     } catch (err: any) {
-      toast.error(err.message || "Erreur lors de l\u2019envoi");
+      toast.error(err.message || "Erreur lors de l'envoi");
     } finally {
       setSendingEmail(false);
     }
@@ -165,7 +165,7 @@ export default function DevisPage() {
               <p className="text-2xl font-bold text-white">
                 {formatCurrencyCompact(stats?.montant_accepte ?? 0)}
               </p>
-              <p className="text-xs text-slate-500">Devis accept\u00e9s</p>
+              <p className="text-xs text-slate-500">Devis acceptés</p>
             </div>
           </div>
         </div>
@@ -178,7 +178,7 @@ export default function DevisPage() {
               <p className="text-2xl font-bold text-white">
                 {stats?.envoye ?? 0}
               </p>
-              <p className="text-xs text-slate-500">En attente de r\u00e9ponse</p>
+              <p className="text-xs text-slate-500">En attente de réponse</p>
             </div>
           </div>
         </div>
@@ -242,7 +242,7 @@ export default function DevisPage() {
         <EmptyState
           icon={FileText}
           title="Aucun devis"
-          description={search ? "Aucun devis ne correspond \u00e0 votre recherche." : "Cr\u00e9ez votre premier devis pour commencer."}
+          description={search ? "Aucun devis ne correspond à votre recherche." : "Créez votre premier devis pour commencer."}
           action={
             !search
               ? { label: "Nouveau devis", onClick: () => router.push("/devis/nouveau"), icon: Plus }
@@ -255,12 +255,12 @@ export default function DevisPage() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-dashboard-border">
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">R\u00e9f\u00e9rence</th>
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Référence</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Client / Projet</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Montant</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
                   <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
-                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Validit\u00e9</th>
+                  <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Validité</th>
                   <th className="px-6 py-4"></th>
                 </tr>
               </thead>
@@ -277,16 +277,16 @@ export default function DevisPage() {
                     >
                       <td className="px-6 py-4">
                         <span className="text-sm font-mono font-semibold text-accent-blue">
-                          {devis.reference || "\u2014"}
+                          {devis.reference || "—"}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <p className="text-sm font-medium text-white">
                           {devis.client
                             ? `${devis.client.first_name} ${devis.client.last_name}`
-                            : "\u2014"}
+                            : "—"}
                         </p>
-                        <p className="text-xs text-slate-500">{devis.subject || "\u2014"}</p>
+                        <p className="text-xs text-slate-500">{devis.subject || "—"}</p>
                       </td>
                       <td className="px-6 py-4">
                         <span className="text-sm font-bold text-white">
@@ -301,19 +301,19 @@ export default function DevisPage() {
                       </td>
                       <td className="px-6 py-4">
                         <span className="text-sm text-slate-400">
-                          {devis.created_at ? formatDate(devis.created_at) : "\u2014"}
+                          {devis.created_at ? formatDate(devis.created_at) : "—"}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <span className="text-sm text-slate-500">
-                          {devis.valid_until ? formatDate(devis.valid_until) : "\u2014"}
+                          {devis.valid_until ? formatDate(devis.valid_until) : "—"}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <button
                             className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white"
-                            title="Aper\u00e7u PDF"
+                            title="Aperçu PDF"
                             onClick={(e) => {
                               e.stopPropagation();
                               window.open(`/api/pdf/devis/${devis.id}`, "_blank");
@@ -323,7 +323,7 @@ export default function DevisPage() {
                           </button>
                           <button
                             className="p-1.5 rounded-lg hover:bg-dashboard-card text-slate-400 hover:text-white"
-                            title="T\u00e9l\u00e9charger PDF"
+                            title="Télécharger PDF"
                             onClick={(e) => {
                               e.stopPropagation();
                               window.open(`/api/pdf/devis/${devis.id}?download=true`, "_blank");
@@ -424,7 +424,7 @@ export default function DevisPage() {
           <div className="bg-dashboard-card/50 rounded-lg p-3 border border-dashboard-border">
             <p className="text-[10px] text-slate-500 flex items-center gap-1.5">
               <FileText className="w-3 h-3" />
-              Le PDF du devis sera g\u00e9n\u00e9r\u00e9 et joint automatiquement
+              Le PDF du devis sera généré et joint automatiquement
             </p>
           </div>
           <div className="flex justify-end gap-3 pt-2">

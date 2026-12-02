@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ companyId
   const { companyId, slug } = await params;
   const data = await load(companyId, slug);
   if (!data) return {};
-  const title = data.page.meta_title || data.page.title || data.company.name || "ProBuild";
+  const title = data.page.meta_title || data.page.title || data.company.name || "BuildFlow";
   const description = data.page.meta_description || `Site de ${data.company.name || "l'entreprise"}`;
   return {
     title,

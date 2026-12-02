@@ -148,7 +148,7 @@ function Chip({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function ProbuildModulesPage() {
+export default function BuildflowModulesPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 md:py-16">
       <Reveal>
@@ -157,7 +157,7 @@ export default function ProbuildModulesPage() {
             <div className="flex items-center gap-2">
               <Chip>
                 <Blocks className="w-3.5 h-3.5 mr-2 text-blue-700" />
-                Modules ProBuild
+                Modules BuildFlow
               </Chip>
               <Chip>
                 <Link2 className="w-3.5 h-3.5 mr-2 text-orange-700" />
@@ -168,13 +168,13 @@ export default function ProbuildModulesPage() {
               14 modules qui s&apos;enchaînent, sans ressaisie.
             </h1>
             <p className="mt-4 text-base text-slate-700 leading-relaxed">
-              ProBuild fonctionne comme un écosystème connecté: les données circulent, les indicateurs se mettent à jour,
+              BuildFlow fonctionne comme un écosystème connecté: les données circulent, les indicateurs se mettent à jour,
               et chaque étape prépare la suivante.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <Link
-              href="/probuild#contact"
+              href="/buildflow#contact"
               className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white shadow-sm"
               style={{
                 background: "linear-gradient(90deg, rgba(37,99,235,1) 0%, rgba(249,115,22,1) 100%)",

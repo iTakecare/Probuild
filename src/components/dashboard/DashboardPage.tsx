@@ -16,6 +16,7 @@ import ProjectsChart from "./ProjectsChart";
 import RecentActivity from "./RecentActivity";
 import UpcomingTasks from "./UpcomingTasks";
 import QuickActions from "./QuickActions";
+import AlertesCritiques from "./AlertesCritiques";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useFinancialStats } from "@/lib/hooks/useReports";
 import { useDevisStats } from "@/lib/hooks/useDevis";
@@ -23,7 +24,8 @@ import { useDashboardInsights } from "@/lib/hooks/useDashboard";
 import { clsx } from "clsx";
 
 export default function DashboardPage() {
-  const { fullName } = useAuth();
+  const { fullName, profile } = useAuth();
+  const userRole = profile?.role || "admin";
   const { data: financialStats, isLoading: loadingFinancial } = useFinancialStats();
   const { data: devisStats, isLoading: loadingDevis } = useDevisStats();
   const { data: insights, isLoading: loadingInsights } = useDashboardInsights();
@@ -181,6 +183,9 @@ export default function DashboardPage() {
           />
         </div>
       )}
+
+      {/* Alertes Critiques */}
+      <AlertesCritiques />
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

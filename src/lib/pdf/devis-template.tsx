@@ -91,7 +91,7 @@ export function DevisDocument({
       title={`Devis ${devis.reference}`}
       author={company.name}
       subject={devis.subject}
-      creator="ProBuild SaaS"
+      creator="BuildFlow SaaS"
     >
       <Page size="A4" style={styles.page}>
         {/* Header */}

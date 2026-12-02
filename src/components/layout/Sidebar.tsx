@@ -26,9 +26,19 @@ import {
   ChevronRight,
   LogOut,
   Search,
+  Workflow,
+  Palette,
+  FileSignature,
+  Bell,
+  ClipboardList,
+  BadgeCheck,
+  MessageSquare,
 } from "lucide-react";
 import { clsx } from "clsx";
 import { useAuth } from "@/lib/hooks/useAuth";
+
+// Roles: admin = tout, conducteur = chantier terrain, comptable = finance, commercial = vente, ouvrier = basique
+const ALL_ROLES = ["admin", "conducteur", "comptable", "commercial", "ouvrier"];
 
 interface NavItem {
   id: string;
@@ -37,28 +47,37 @@ interface NavItem {
   href: string;
   badge?: number;
   section?: string;
+  roles?: string[]; // si undefined = tout le monde (admin only by default via ALL_ROLES)
 }
 
 const navItems: NavItem[] = [
-  { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard, href: "/", section: "PRINCIPAL" },
-  { id: "crm", label: "CRM", icon: Users, href: "/crm", section: "PRINCIPAL" },
-  { id: "devis", label: "Devis & Factures", icon: FileText, href: "/devis", section: "PRINCIPAL" },
-  { id: "chantiers", label: "Chantiers", icon: Building2, href: "/chantiers", section: "CHANTIER" },
-  { id: "metre", label: "Métré IA", icon: Ruler, href: "/metre", section: "CHANTIER" },
-  { id: "lots", label: "Lots", icon: Layers, href: "/lots", section: "CHANTIER" },
-  { id: "sous-traitants", label: "Sous-traitants", icon: Users, href: "/sous-traitants", section: "CHANTIER" },
-  { id: "analyse-devis", label: "Analyse devis", icon: FileSearch, href: "/analyse-devis", section: "CHANTIER" },
-  { id: "marge", label: "Marge", icon: TrendingUp, href: "/marge", section: "CHANTIER" },
-  { id: "planning", label: "Planning", icon: HardHat, href: "/planning", section: "CHANTIER" },
-  { id: "documents", label: "Documents", icon: FolderOpen, href: "/documents", section: "CHANTIER" },
-  { id: "reception", label: "Réception", icon: ClipboardCheck, href: "/reception", section: "CHANTIER" },
-  { id: "diu", label: "DIU", icon: FileText, href: "/diu", section: "CHANTIER" },
-  { id: "ia", label: "Assistant IA", icon: Brain, href: "/ia", section: "OUTILS" },
-  { id: "site", label: "Site Internet", icon: Globe, href: "/site", section: "OUTILS" },
-  { id: "portail", label: "Portail Client", icon: Shield, href: "/portail", section: "OUTILS" },
-  { id: "portail-st", label: "Portail Sous-traitant", icon: HardHat, href: "/portail-sous-traitant", section: "OUTILS" },
-  { id: "portail-arch", label: "Portail Architecte", icon: CheckCircle2, href: "/portail-architecte", section: "OUTILS" },
-  { id: "rapports", label: "Rapports", icon: BarChart3, href: "/rapports", section: "OUTILS" },
+  // PRINCIPAL
+  { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard, href: "/", section: "PRINCIPAL", roles: ALL_ROLES },
+  { id: "crm", label: "CRM", icon: Users, href: "/crm", section: "PRINCIPAL", roles: ["admin", "commercial", "comptable"] },
+  { id: "devis", label: "Devis & Factures", icon: FileText, href: "/devis", section: "PRINCIPAL", roles: ["admin", "commercial", "comptable"] },
+  { id: "messages", label: "Messages", icon: MessageSquare, href: "/messages", section: "PRINCIPAL", roles: ["admin", "conducteur", "commercial"] },
+  // CHANTIER
+  { id: "chantiers", label: "Chantiers", icon: Building2, href: "/chantiers", section: "CHANTIER", roles: ["admin", "conducteur", "commercial", "ouvrier"] },
+  { id: "metre", label: "Métré IA", icon: Ruler, href: "/metre", section: "CHANTIER", roles: ["admin", "conducteur"] },
+  { id: "lots", label: "Lots", icon: Layers, href: "/lots", section: "CHANTIER", roles: ["admin", "conducteur"] },
+  { id: "sous-traitants", label: "Sous-traitants", icon: Users, href: "/sous-traitants", section: "CHANTIER", roles: ["admin", "conducteur"] },
+  { id: "analyse-devis", label: "Analyse devis", icon: FileSearch, href: "/analyse-devis", section: "CHANTIER", roles: ["admin", "commercial"] },
+  { id: "book-choix", label: "Book des Choix", icon: Palette, href: "/book-choix", section: "CHANTIER", roles: ["admin", "conducteur", "commercial"] },
+  { id: "avenants", label: "Avenants", icon: FileSignature, href: "/avenants", section: "CHANTIER", roles: ["admin", "conducteur", "comptable"] },
+  { id: "conducteur", label: "Conducteur", icon: ClipboardList, href: "/conducteur", section: "CHANTIER", roles: ["admin", "conducteur", "ouvrier"] },
+  { id: "conformite", label: "Conformité", icon: BadgeCheck, href: "/conformite", section: "CHANTIER", roles: ["admin", "conducteur"] },
+  { id: "marge", label: "Marge", icon: TrendingUp, href: "/marge", section: "CHANTIER", roles: ["admin", "comptable"] },
+  { id: "planning", label: "Planning", icon: HardHat, href: "/planning", section: "CHANTIER", roles: ["admin", "conducteur", "ouvrier"] },
+  { id: "documents", label: "Documents", icon: FolderOpen, href: "/documents", section: "CHANTIER", roles: ["admin", "conducteur", "ouvrier"] },
+  { id: "reception", label: "Réception", icon: ClipboardCheck, href: "/reception", section: "CHANTIER", roles: ["admin", "conducteur"] },
+  { id: "diu", label: "DIU", icon: FileText, href: "/diu", section: "CHANTIER", roles: ["admin", "conducteur"] },
+  // OUTILS
+  { id: "ia", label: "Assistant IA", icon: Brain, href: "/ia", section: "OUTILS", roles: ["admin"] },
+  { id: "site", label: "Site Internet", icon: Globe, href: "/site", section: "OUTILS", roles: ["admin"] },
+  { id: "portail", label: "Portail Client", icon: Shield, href: "/portail", section: "OUTILS", roles: ["admin"] },
+  { id: "portail-st", label: "Portail Sous-traitant", icon: HardHat, href: "/portail-sous-traitant", section: "OUTILS", roles: ["admin"] },
+  { id: "portail-arch", label: "Portail Architecte", icon: CheckCircle2, href: "/portail-architecte", section: "OUTILS", roles: ["admin"] },
+  { id: "rapports", label: "Rapports", icon: BarChart3, href: "/rapports", section: "OUTILS", roles: ["admin", "comptable"] },
 ];
 
 const bottomItems: NavItem[] = [
@@ -69,12 +88,18 @@ const bottomItems: NavItem[] = [
 export default function Sidebar() {
   const [expanded, setExpanded] = useState(true);
   const pathname = usePathname();
-  const { fullName, initials, roleLabel, signOut } = useAuth();
+  const { fullName, initials, roleLabel, signOut, profile } = useAuth();
+  const userRole = profile?.role || "admin";
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
   };
+
+  // Filter nav items by user role
+  const filteredNavItems = navItems.filter(
+    (item) => !item.roles || item.roles.includes(userRole)
+  );
 
   const sections = ["PRINCIPAL", "CHANTIER", "OUTILS"];
 
@@ -90,11 +115,11 @@ export default function Sidebar() {
       {/* Logo */}
       <div className="flex items-center gap-3 px-5 h-16 border-b border-sidebar-border flex-shrink-0">
         <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-accent-blue to-accent-purple flex items-center justify-center flex-shrink-0">
-          <Building2 className="w-5 h-5 text-white" />
+          <Workflow className="w-5 h-5 text-white" />
         </div>
         {expanded && (
           <div className="overflow-hidden">
-            <h1 className="text-base font-bold text-white tracking-tight">ProBuild</h1>
+            <h1 className="text-base font-bold text-white tracking-tight">BuildFlow</h1>
             <p className="text-[10px] text-slate-500 font-medium">PLATEFORME BTP</p>
           </div>
         )}
@@ -120,7 +145,8 @@ export default function Sidebar() {
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
         {sections.map((section) => {
-          const sectionItems = navItems.filter((item) => item.section === section);
+          const sectionItems = filteredNavItems.filter((item) => item.section === section);
+          if (sectionItems.length === 0) return null;
           return (
             <div key={section} className="mb-3">
               {expanded && (

@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {
+    const supabaseAdmin = createAdminClient();
     const { token } = await params;
 
     const { data: invitation, error: invError } = await supabaseAdmin
@@ -34,17 +30,31 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       // ignore
     }
 
-    const [{ data: consultation }, { data: supplier }, { data: docs }, { data: offers }, { data: messages }] =
+    // Fetch supplier from subcontractors table first, fallback to suppliers
+    let supplierData: any = null;
+    if (invitation.subcontractor_id) {
+      const { data: sc } = await supabaseAdmin
+        .from("subcontractors")
+        .select("id, name, contact_name, email, phone, city")
+        .eq("id", invitation.subcontractor_id)
+        .single();
+      supplierData = sc;
+    }
+    if (!supplierData && invitation.supplier_id) {
+      const { data: sp } = await supabaseAdmin
+        .from("suppliers")
+        .select("id, name, contact_name, email, phone, city")
+        .eq("id", invitation.supplier_id)
+        .single();
+      supplierData = sp;
+    }
+
+    const [{ data: consultation }, { data: docs }, { data: offers }, { data: messages }] =
       await Promise.all([
         supabaseAdmin
           .from("subcontractor_consultations")
           .select("*, project:projects(id, name, address, city), lot:project_phases(id, name, description, start_date, end_date, budget, spent, progress, status)")
           .eq("id", invitation.consultation_id)
-          .single(),
-        supabaseAdmin
-          .from("suppliers")
-          .select("id, name, contact_name, email, phone, city")
-          .eq("id", invitation.supplier_id)
           .single(),
         supabaseAdmin
           .from("subcontractor_consultation_documents")
@@ -71,7 +81,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         sent_at: invitation.sent_at,
         last_visited_at: invitation.last_visited_at,
       },
-      supplier: supplier || null,
+      supplier: supplierData || null,
       consultation,
       documents: (docs || []).map((d: any) => d.document).filter(Boolean),
       offers: offers || [],
@@ -85,6 +95,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {
+    const supabaseAdmin = createAdminClient();
     const { token } = await params;
     const { content, sender_name } = await request.json();
 
@@ -111,7 +122,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { data: msg, error: msgError } = await supabaseAdmin
       .from("subcontractor_messages")
       .insert({
-        company_id: consultation?.company_id,
+        company_id: consultation?.company_id || "",
         consultation_id: invitation.consultation_id,
         invitation_id: invitation.id,
         sender_type: "supplier",

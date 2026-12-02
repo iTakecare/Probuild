@@ -3,8 +3,8 @@ import Link from "next/link";
 import Reveal from "@/components/marketing/Reveal";
 
 export const metadata: Metadata = {
-  title: "Mentions légales | ProBuild",
-  description: "Mentions légales du site ProBuild (modèle à compléter avec les informations de l'éditeur).",
+  title: "Mentions légales | BuildFlow",
+  description: "Mentions légales du site BuildFlow (modèle à compléter avec les informations de l'éditeur).",
 };
 
 function Field({ label, value }: { label: string; value: string }) {
@@ -66,7 +66,7 @@ export default function MentionsLegalesPage() {
         <p className="mt-2 text-sm text-slate-700 leading-relaxed">
           Pour les informations sur le traitement des données et les droits (accès, suppression, opposition), consultez
           la page{" "}
-          <Link className="underline underline-offset-2 hover:text-slate-950" href="/probuild/confidentialite">
+          <Link className="underline underline-offset-2 hover:text-slate-950" href="/buildflow/confidentialite">
             Confidentialité
           </Link>
           .
@@ -74,11 +74,11 @@ export default function MentionsLegalesPage() {
       </div>
 
       <div className="mt-8 flex items-center justify-between gap-3 flex-wrap">
-        <Link className="text-sm text-slate-700 hover:text-slate-950 underline underline-offset-2" href="/probuild">
+        <Link className="text-sm text-slate-700 hover:text-slate-950 underline underline-offset-2" href="/buildflow">
           Retour au site
         </Link>
         <Link
-          href="/probuild#contact"
+          href="/buildflow#contact"
           className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white shadow-sm"
           style={{
             background: "linear-gradient(90deg, rgba(37,99,235,1) 0%, rgba(249,115,22,1) 100%)",

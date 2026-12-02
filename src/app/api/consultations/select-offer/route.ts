@@ -1,10 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import { createAdminClient } from "@/lib/supabase/admin";
 
 function toDateTime(dateStr: string, hour: number) {
   const d = new Date(`${dateStr}T${String(hour).padStart(2, "0")}:00:00`);
@@ -13,6 +8,7 @@ function toDateTime(dateStr: string, hour: number) {
 
 export async function POST(request: NextRequest) {
   try {
+    const supabaseAdmin = createAdminClient();
     const { offer_id } = await request.json();
     if (!offer_id) {
       return NextResponse.json({ error: "offer_id is required" }, { status: 400 });

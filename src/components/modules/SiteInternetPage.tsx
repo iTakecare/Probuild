@@ -49,8 +49,8 @@ export default function SiteInternetPage() {
   const [newPageSlug, setNewPageSlug] = useState("");
 
   const siteUrl = company?.name
-    ? `${company.name.toLowerCase().replace(/\s+/g, "-")}.probuild.be`
-    : "votre-site.probuild.be";
+    ? `${company.name.toLowerCase().replace(/\s+/g, "-")}.buildflow.be`
+    : "votre-site.buildflow.be";
 
   const handleCreatePage = () => {
     if (!newPageTitle.trim() || !companyId) return;
@@ -94,7 +94,7 @@ export default function SiteInternetPage() {
 
     const { first_name, last_name } = splitLeadName(lead.name);
     const notes = [
-      "Lead site web (ProBuild).",
+      "Lead site web (BuildFlow).",
       lead.source_page ? `Source: ${lead.source_page}` : null,
       lead.message ? `Message:\n${lead.message}` : null,
     ]
@@ -224,7 +224,7 @@ export default function SiteInternetPage() {
                 <tr
                   key={page.id}
                   className="table-row group cursor-pointer"
-                  onClick={() => router.push(`/site/${page.id}`)}
+                  onClick={() => router.push(`/site-editor/${page.id}`)}
                 >
                   <td className="px-6 py-3">
                     <span className="text-sm font-medium text-white group-hover:text-accent-blue transition-colors">
@@ -251,7 +251,7 @@ export default function SiteInternetPage() {
                         title="Éditer"
                         onClick={(e) => {
                           e.stopPropagation();
-                          router.push(`/site/${page.id}`);
+                          router.push(`/site-editor/${page.id}`);
                         }}
                       >
                         <Settings className="w-4 h-4" />

@@ -152,7 +152,7 @@ export default function DIUPage() {
           <div className="flex-1">
             <h2 className="text-sm font-semibold text-white">DIU (Belgique)</h2>
             <p className="text-xs text-slate-400 mt-1 max-w-3xl">
-              Le DIU compile les informations utiles pour les interventions ulterieures. ProBuild le genere a partir du
+              Le DIU compile les informations utiles pour les interventions ulterieures. BuildFlow le genere a partir du
               chantier, des plans, documents et rapports, puis l&apos;exporte.
             </p>
           </div>

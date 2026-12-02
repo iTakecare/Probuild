@@ -15,11 +15,11 @@ import { useProjects } from "@/lib/hooks/useChantiers";
 import toast from "react-hot-toast";
 
 const EVENT_TYPES = [
-  { value: "meeting", label: "R\u00e9union", color: "bg-green-500" },
+  { value: "meeting", label: "Réunion", color: "bg-green-500" },
   { value: "delivery", label: "Livraison", color: "bg-purple-500" },
   { value: "inspection", label: "Inspection", color: "bg-orange-500" },
-  { value: "event", label: "\u00c9v\u00e9nement", color: "bg-blue-500" },
-  { value: "task", label: "T\u00e2che", color: "bg-cyan-500" },
+  { value: "event", label: "Événement", color: "bg-blue-500" },
+  { value: "task", label: "Tâche", color: "bg-cyan-500" },
   { value: "other", label: "Autre", color: "bg-red-500" },
 ];
 
@@ -90,7 +90,7 @@ export default function EventForm({
       : `${endDate}T${endTime}:00`;
 
     if (new Date(endISO) <= new Date(startISO)) {
-      toast.error("La date de fin doit \u00eatre apr\u00e8s la date de d\u00e9but");
+      toast.error("La date de fin doit être après la date de début");
       return;
     }
 
@@ -110,10 +110,10 @@ export default function EventForm({
 
       if (isEdit && eventId) {
         await updateEvent.mutateAsync({ id: eventId, data: eventData });
-        toast.success("\u00c9v\u00e9nement mis \u00e0 jour");
+        toast.success("Événement mis à jour");
       } else {
         await createEvent.mutateAsync(eventData);
-        toast.success("\u00c9v\u00e9nement cr\u00e9\u00e9");
+        toast.success("Événement créé");
       }
       onSuccess();
     } catch (error: any) {
@@ -135,7 +135,7 @@ export default function EventForm({
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Ex: R\u00e9union de chantier"
+          placeholder="Ex: Réunion de chantier"
           className="input-field w-full"
           autoFocus
         />
@@ -162,7 +162,7 @@ export default function EventForm({
         </div>
         <div>
           <label className="block text-xs font-medium text-slate-400 mb-1.5">
-            Projet li\u00e9
+            Projet lié
           </label>
           <select
             value={projectId}
@@ -187,7 +187,7 @@ export default function EventForm({
           onChange={(e) => setAllDay(e.target.checked)}
           className="w-4 h-4 rounded border-slate-600 bg-dashboard-card text-accent-blue focus:ring-accent-blue"
         />
-        <span className="text-xs font-medium text-slate-400">Toute la journ\u00e9e</span>
+        <span className="text-xs font-medium text-slate-400">Toute la journée</span>
       </label>
 
       {/* Dates */}
@@ -195,7 +195,7 @@ export default function EventForm({
         <div>
           <label className="block text-xs font-medium text-slate-400 mb-1.5">
             <Calendar className="w-3.5 h-3.5 inline mr-1" />
-            D\u00e9but
+            Début
           </label>
           <div className="flex gap-2">
             <input
@@ -266,7 +266,7 @@ export default function EventForm({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          placeholder="Notes ou d\u00e9tails..."
+          placeholder="Notes ou détails..."
           className="input-field w-full resize-none"
         />
       </div>
@@ -282,7 +282,7 @@ export default function EventForm({
           ) : (
             <Save className="w-4 h-4" />
           )}
-          {isEdit ? "Mettre \u00e0 jour" : "Cr\u00e9er"}
+          {isEdit ? "Mettre à jour" : "Créer"}
         </button>
       </div>
     </form>

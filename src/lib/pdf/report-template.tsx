@@ -1,5 +1,5 @@
 /**
- * Generic PDF template for ProBuild reports (DIU, réception, métrés, auto reports).
+ * Generic PDF template for BuildFlow reports (DIU, réception, métrés, auto reports).
  * Uses @react-pdf/renderer
  */
 import React from "react";
@@ -75,7 +75,7 @@ export function ReportDocument({ report, company }: { report: any; company: any 
   const contentModule = content?.module;
 
   return (
-    <Document title={`${docType} ${reference}`} author={company?.name || "ProBuild"} creator="ProBuild SaaS">
+    <Document title={`${docType} ${reference}`} author={company?.name || "BuildFlow"} creator="BuildFlow SaaS">
       <Page size="A4" style={styles.page}>
         <PDFHeader company={company} docType={docType} reference={reference} date={date} />
 
@@ -191,7 +191,7 @@ export function ReportDocument({ report, company }: { report: any; company: any 
 
         {/* Footer */}
         <View style={{ marginTop: 14 }}>
-          <Text style={local.muted}>Généré le {fmtDateLong(date)} • ProBuild</Text>
+          <Text style={local.muted}>Généré le {fmtDateLong(date)} • BuildFlow</Text>
         </View>
       </Page>
     </Document>

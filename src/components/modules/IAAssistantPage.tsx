@@ -144,7 +144,7 @@ export default function IAAssistantPage() {
             <Brain className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-white">Assistant IA ProBuild</h3>
+            <h3 className="text-sm font-semibold text-white">Assistant IA BuildFlow</h3>
             <p className="text-xs text-slate-500">Analyse technique, administrative et financière</p>
           </div>
           <div className="ml-auto flex items-center gap-3">
@@ -169,7 +169,7 @@ export default function IAAssistantPage() {
           {messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full text-center">
               <Brain className="w-16 h-16 text-slate-700 mb-4" />
-              <h3 className="text-lg font-semibold text-white mb-2">Assistant IA ProBuild</h3>
+              <h3 className="text-lg font-semibold text-white mb-2">Assistant IA BuildFlow</h3>
               <p className="text-sm text-slate-500 max-w-md">
                 Posez-moi une question sur vos chantiers, la conformité NIT, l&apos;analyse financière ou demandez-moi de générer un rapport.
               </p>

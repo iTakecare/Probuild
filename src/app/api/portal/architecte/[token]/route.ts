@@ -46,21 +46,28 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const settings = ((portal as any).settings || {}) as Record<string, unknown>;
     const showHistory = settings.show_history === true;
 
-    const baseFacturesQuery = supabase
-      .from("factures")
-      .select(
-        "id, reference, subject, status, issue_date, due_date, total_ttc, architect_status, architect_required, architect_comment, created_at, client:clients(first_name, last_name, company_name)"
-      )
-      .eq("company_id", portal.company_id)
-      .eq("architect_required", true)
-      .eq("architect_portal_id", portal.id)
-      .order("created_at", { ascending: false })
-      .limit(50);
+    const selectFields = "id, reference, subject, status, issue_date, due_date, total_ttc, architect_status, architect_required, architect_comment, architect_validated_at, architect_validated_by, created_at, client:clients(first_name, last_name, company_name)";
 
     const [pendingRes, historyRes] = await Promise.all([
-      baseFacturesQuery.eq("architect_status", "pending"),
+      supabase
+        .from("factures")
+        .select(selectFields)
+        .eq("company_id", portal.company_id)
+        .eq("architect_required", true)
+        .eq("architect_portal_id", portal.id)
+        .eq("architect_status", "pending")
+        .order("created_at", { ascending: false })
+        .limit(50),
       showHistory
-        ? baseFacturesQuery.in("architect_status", ["approved", "rejected"])
+        ? supabase
+            .from("factures")
+            .select(selectFields)
+            .eq("company_id", portal.company_id)
+            .eq("architect_required", true)
+            .eq("architect_portal_id", portal.id)
+            .in("architect_status", ["approved", "rejected"])
+            .order("created_at", { ascending: false })
+            .limit(50)
         : Promise.resolve({ data: [], error: null } as any),
     ]);
 

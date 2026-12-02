@@ -1,14 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import React from "react";
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
 
 export async function POST(request: NextRequest) {
   try {
+    const supabaseAdmin = createAdminClient();
     const { facture_id, to_email, subject, message } = await request.json();
 
     if (!facture_id || !to_email) {
@@ -93,7 +89,7 @@ export async function POST(request: NextRequest) {
     const clientName = (facture as any).client
       ? `${(facture as any).client.first_name} ${(facture as any).client.last_name}`
       : "client";
-    const companyName = company?.name || "ProBuild";
+    const companyName = company?.name || "BuildFlow";
     const amountDue = (facture.total_ttc || 0) - (facture.amount_paid || 0);
     const structuredComm = facture.structured_communication || "";
 
@@ -113,7 +109,7 @@ export async function POST(request: NextRequest) {
           <div style="background: #f1f5f9; border-radius: 8px; padding: 16px; margin: 20px 0;">
             <table style="width: 100%; border-collapse: collapse;">
               <tr>
-                <td style="padding: 4px 0; color: #64748b; font-size: 13px;">R\u00e9f\u00e9rence</td>
+                <td style="padding: 4px 0; color: #64748b; font-size: 13px;">Référence</td>
                 <td style="padding: 4px 0; color: #1e293b; font-size: 13px; font-weight: 600; text-align: right;">${facture.reference || "N/A"}</td>
               </tr>
               <tr>
@@ -122,16 +118,16 @@ export async function POST(request: NextRequest) {
               </tr>
               ${facture.amount_paid > 0 ? `
               <tr>
-                <td style="padding: 4px 0; color: #64748b; font-size: 13px;">D\u00e9j\u00e0 pay\u00e9</td>
+                <td style="padding: 4px 0; color: #64748b; font-size: 13px;">Déjà payé</td>
                 <td style="padding: 4px 0; color: #22c55e; font-size: 13px; font-weight: 600; text-align: right;">${(facture.amount_paid || 0).toLocaleString("fr-BE", { style: "currency", currency: "EUR" })}</td>
               </tr>` : ""}
               <tr>
-                <td style="padding: 4px 0; color: #64748b; font-size: 13px;">Montant d\u00fb</td>
+                <td style="padding: 4px 0; color: #64748b; font-size: 13px;">Montant dû</td>
                 <td style="padding: 4px 0; color: #ef4444; font-size: 16px; font-weight: 700; text-align: right;">${amountDue.toLocaleString("fr-BE", { style: "currency", currency: "EUR" })}</td>
               </tr>
               ${facture.due_date ? `
               <tr>
-                <td style="padding: 4px 0; color: #64748b; font-size: 13px;">\u00c9ch\u00e9ance</td>
+                <td style="padding: 4px 0; color: #64748b; font-size: 13px;">Échéance</td>
                 <td style="padding: 4px 0; color: #1e293b; font-size: 13px; text-align: right;">${new Date(facture.due_date).toLocaleDateString("fr-BE")}</td>
               </tr>` : ""}
             </table>
@@ -139,23 +135,23 @@ export async function POST(request: NextRequest) {
 
           ${structuredComm ? `
           <div style="background: #dbeafe; border-radius: 8px; padding: 12px; margin: 16px 0; text-align: center;">
-            <p style="color: #64748b; font-size: 11px; margin: 0 0 4px 0;">Communication structur\u00e9e pour le virement</p>
+            <p style="color: #64748b; font-size: 11px; margin: 0 0 4px 0;">Communication structurée pour le virement</p>
             <p style="color: #1e40af; font-size: 18px; font-weight: 700; font-family: monospace; margin: 0;">${structuredComm}</p>
           </div>` : ""}
 
           ${company?.iban ? `
           <div style="background: #f0fdf4; border-radius: 8px; padding: 12px; margin: 16px 0;">
-            <p style="color: #64748b; font-size: 11px; margin: 0 0 4px 0;">Coordonn\u00e9es bancaires</p>
+            <p style="color: #64748b; font-size: 11px; margin: 0 0 4px 0;">Coordonnées bancaires</p>
             <p style="color: #166534; font-size: 13px; font-family: monospace; margin: 0;">IBAN: ${company.iban}</p>
             ${company.bic ? `<p style="color: #166534; font-size: 13px; font-family: monospace; margin: 4px 0 0 0;">BIC: ${company.bic}</p>` : ""}
           </div>` : ""}
 
-          ${pdfAttachment ? '<p style="color: #475569; font-size: 13px;">La facture d\u00e9taill\u00e9e est jointe \u00e0 cet email au format PDF.</p>' : ""}
+          ${pdfAttachment ? '<p style="color: #475569; font-size: 13px;">La facture détaillée est jointe à cet email au format PDF.</p>' : ""}
 
           <p style="color: #475569; font-size: 14px; margin-top: 24px;">Cordialement,<br/><strong>${companyName}</strong></p>
         </div>
         <p style="text-align: center; color: #94a3b8; font-size: 11px; margin-top: 16px;">
-          Envoy\u00e9 via ProBuild
+          Envoyé via BuildFlow
         </p>
       </div>
     `;
@@ -166,7 +162,7 @@ export async function POST(request: NextRequest) {
       const resend = new Resend(process.env.RESEND_API_KEY);
 
       const emailOptions: any = {
-        from: `${companyName} <noreply@probuild.be>`,
+        from: `${companyName} <noreply@buildflow.be>`,
         to: [to_email],
         subject: subject || `Facture ${facture.reference || ""} - ${companyName}`,
         html: htmlContent,

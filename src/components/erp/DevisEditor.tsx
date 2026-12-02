@@ -44,8 +44,8 @@ interface LineItem {
 
 const UNIT_OPTIONS = [
   { value: "pce", label: "Pce" },
-  { value: "m2", label: "m\u00B2" },
-  { value: "m3", label: "m\u00B3" },
+  { value: "m2", label: "m²" },
+  { value: "m3", label: "m³" },
   { value: "ml", label: "ml" },
   { value: "kg", label: "kg" },
   { value: "h", label: "Heure" },
@@ -56,8 +56,8 @@ const UNIT_OPTIONS = [
 
 const TVA_OPTIONS = [
   { value: 21, label: "21% (standard)" },
-  { value: 6, label: "6% (r\u00E9novation)" },
-  { value: 0, label: "0% (exon\u00E9r\u00E9)" },
+  { value: 6, label: "6% (rénovation)" },
+  { value: 0, label: "0% (exonéré)" },
 ];
 
 interface DevisEditorProps {
@@ -262,7 +262,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
           }
         }
 
-        toast.success("Devis mis \u00E0 jour");
+        toast.success("Devis mis à jour");
       } else {
         // Create new devis
         const reference = generateReference();
@@ -302,7 +302,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
           }
         }
 
-        toast.success("Devis cr\u00E9\u00E9 avec succ\u00E8s");
+        toast.success("Devis créé avec succès");
         router.push(`/devis/${newDevis.id}`);
         return;
       }
@@ -343,7 +343,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
                 className="btn-secondary text-sm"
               >
                 <Eye className="w-4 h-4" />
-                Aper\u00E7u PDF
+                Aperçu PDF
               </button>
               <button
                 onClick={() =>
@@ -352,7 +352,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
                 className="btn-secondary text-sm"
               >
                 <Download className="w-4 h-4" />
-                T\u00E9l\u00E9charger
+                Télécharger
               </button>
             </>
           )}
@@ -385,7 +385,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
           {/* General info */}
           <div className="glass-card p-6">
             <h3 className="text-sm font-semibold text-white mb-4">
-              Informations g\u00E9n\u00E9rales
+              Informations générales
             </h3>
             <div className="grid grid-cols-2 gap-4">
               {/* Client select */}
@@ -398,7 +398,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
                   onChange={(e) => setClientId(e.target.value)}
                   className="input-field w-full"
                 >
-                  <option value="">S\u00E9lectionner un client...</option>
+                  <option value="">Sélectionner un client...</option>
                   {clients.map((client: any) => (
                     <option key={client.id} value={client.id}>
                       {client.first_name} {client.last_name}
@@ -435,7 +435,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
                   type="text"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Ex: R\u00E9novation salle de bain"
+                  placeholder="Ex: Rénovation salle de bain"
                   className="input-field w-full"
                 />
               </div>
@@ -448,7 +448,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Description d\u00E9taill\u00E9e du projet..."
+                  placeholder="Description détaillée du projet..."
                   rows={2}
                   className="input-field w-full resize-none"
                 />
@@ -471,10 +471,10 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
             {/* Table header */}
             <div className="grid grid-cols-[40px_120px_1fr_80px_90px_110px_110px_40px] gap-2 mb-2 px-2">
               <span className="text-[10px] font-semibold text-slate-500 uppercase">#</span>
-              <span className="text-[10px] font-semibold text-slate-500 uppercase">Cat\u00E9gorie</span>
+              <span className="text-[10px] font-semibold text-slate-500 uppercase">Catégorie</span>
               <span className="text-[10px] font-semibold text-slate-500 uppercase">Description</span>
-              <span className="text-[10px] font-semibold text-slate-500 uppercase">Qt\u00E9</span>
-              <span className="text-[10px] font-semibold text-slate-500 uppercase">Unit\u00E9</span>
+              <span className="text-[10px] font-semibold text-slate-500 uppercase">Qté</span>
+              <span className="text-[10px] font-semibold text-slate-500 uppercase">Unité</span>
               <span className="text-[10px] font-semibold text-slate-500 uppercase">P.U. HTVA</span>
               <span className="text-[10px] font-semibold text-slate-500 uppercase text-right">Total</span>
               <span></span>
@@ -594,14 +594,14 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                    Conditions particuli\u00E8res
+                    Conditions particulières
                   </label>
                   <textarea
                     value={conditions}
                     onChange={(e) => setConditions(e.target.value)}
                     rows={3}
                     className="input-field w-full resize-none"
-                    placeholder="Conditions sp\u00E9cifiques..."
+                    placeholder="Conditions spécifiques..."
                   />
                 </div>
                 <div>
@@ -625,7 +625,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
         <div className="space-y-6">
           {/* Totals card */}
           <div className="glass-card p-6 sticky top-6">
-            <h3 className="text-sm font-semibold text-white mb-4">R\u00E9sum\u00E9</h3>
+            <h3 className="text-sm font-semibold text-white mb-4">Résumé</h3>
 
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
@@ -661,7 +661,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
 
               {discountPercent > 0 && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Sous-total apr\u00E8s remise</span>
+                  <span className="text-slate-400">Sous-total après remise</span>
                   <span className="text-white font-medium">
                     {formatCurrency(totals.subtotalAfterDiscount)}
                   </span>
@@ -690,7 +690,7 @@ export default function DevisEditor({ devisId }: DevisEditorProps) {
             {/* Validity */}
             <div className="mt-6 pt-4 border-t border-dashboard-border">
               <label className="block text-xs font-medium text-slate-400 mb-1.5">
-                Validit\u00E9 du devis
+                Validité du devis
               </label>
               <div className="flex items-center gap-2">
                 <input

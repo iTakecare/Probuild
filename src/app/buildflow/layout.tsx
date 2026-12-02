@@ -17,19 +17,19 @@ const body = IBM_Plex_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "ProBuild | Pilotez vos chantiers comme une chaîne continue",
+  title: "BuildFlow | Pilotez vos chantiers comme une chaîne continue",
   description:
-    "ProBuild est une plateforme connectée (CRM, devis/factures, chantier, lots, sous-traitants, planning, portails, Peppol, DIU) pour éviter la double saisie, réduire les retards et protéger la marge.",
+    "BuildFlow est une plateforme connectée (CRM, devis/factures, chantier, lots, sous-traitants, planning, portails, Peppol, DIU) pour éviter la double saisie, réduire les retards et protéger la marge.",
 };
 
 const navItems = [
-  { href: "/probuild", label: "Aperçu" },
-  { href: "/probuild/modules", label: "Modules" },
-  { href: "/probuild/tarifs", label: "Tarifs" },
-  { href: "/probuild#faq", label: "FAQ" },
+  { href: "/buildflow", label: "Aperçu" },
+  { href: "/buildflow/modules", label: "Modules" },
+  { href: "/buildflow/tarifs", label: "Tarifs" },
+  { href: "/buildflow#faq", label: "FAQ" },
 ];
 
-export default function ProbuildMarketingLayout({ children }: { children: React.ReactNode }) {
+export default function BuildflowMarketingLayout({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={clsx(display.variable, body.variable, "pb-marketing min-h-screen bg-[#fbf7f0] text-slate-950")}
@@ -45,13 +45,13 @@ export default function ProbuildMarketingLayout({ children }: { children: React.
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-[#fbf7f0]/70 backdrop-blur-xl">
         <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Link href="/probuild" className="flex items-center gap-2 min-w-0">
+            <Link href="/buildflow" className="flex items-center gap-2 min-w-0">
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-sm">
                 <Sparkles className="w-4 h-4" />
               </span>
               <span className="min-w-0">
                 <span className="pb-display block text-sm font-extrabold tracking-tight text-slate-950 truncate">
-                  ProBuild
+                  BuildFlow
                 </span>
                 <span className="block text-[11px] text-slate-600 truncate">Plateforme connectée BTP</span>
               </span>
@@ -78,7 +78,7 @@ export default function ProbuildMarketingLayout({ children }: { children: React.
               Se connecter
             </Link>
             <Link
-              href="/probuild#contact"
+              href="/buildflow#contact"
               className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold text-white shadow-sm"
               style={{
                 background:
@@ -123,7 +123,7 @@ export default function ProbuildMarketingLayout({ children }: { children: React.
       <footer className="border-t border-slate-200/70 bg-[#fbf7f0]/70 backdrop-blur-xl">
         <div className="mx-auto max-w-6xl px-4 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
           <div className="md:col-span-5">
-            <p className="pb-display text-lg font-extrabold tracking-tight text-slate-950">ProBuild</p>
+            <p className="pb-display text-lg font-extrabold tracking-tight text-slate-950">BuildFlow</p>
             <p className="text-sm text-slate-600 mt-2 max-w-md">
               Une plateforme connectée pour industrialiser la gestion de chantier: marge, lots, planning, sous-traitants,
               facturation, documents, portails.
@@ -132,13 +132,13 @@ export default function ProbuildMarketingLayout({ children }: { children: React.
           <div className="md:col-span-3">
             <p className="text-xs font-semibold text-slate-800 uppercase tracking-wider">Produit</p>
             <div className="mt-3 space-y-2 text-sm">
-              <Link className="block text-slate-700 hover:text-slate-950" href="/probuild/modules">
+              <Link className="block text-slate-700 hover:text-slate-950" href="/buildflow/modules">
                 Modules
               </Link>
-              <Link className="block text-slate-700 hover:text-slate-950" href="/probuild/tarifs">
+              <Link className="block text-slate-700 hover:text-slate-950" href="/buildflow/tarifs">
                 Tarifs
               </Link>
-              <Link className="block text-slate-700 hover:text-slate-950" href="/probuild#architecture">
+              <Link className="block text-slate-700 hover:text-slate-950" href="/buildflow#architecture">
                 Architecture
               </Link>
             </div>
@@ -148,7 +148,7 @@ export default function ProbuildMarketingLayout({ children }: { children: React.
             <div className="mt-3 space-y-2 text-sm text-slate-700">
               <p>Belgique</p>
               <p>
-                <Link className="underline underline-offset-2 hover:text-slate-950" href="/probuild#contact">
+                <Link className="underline underline-offset-2 hover:text-slate-950" href="/buildflow#contact">
                   Demander une démo
                 </Link>
               </p>
@@ -162,12 +162,12 @@ export default function ProbuildMarketingLayout({ children }: { children: React.
         </div>
         <div className="border-t border-slate-200/70">
           <div className="mx-auto max-w-6xl px-4 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-600">
-            <p>© {new Date().getFullYear()} ProBuild. Tous droits réservés.</p>
+            <p>© {new Date().getFullYear()} BuildFlow by <a href="https://vibecodestudio.io" target="_blank" rel="noopener noreferrer" className="hover:text-slate-950 underline underline-offset-2">Vibecodestudio.io</a> ( made with ❤️ and ☕️ ). Tous droits réservés.</p>
             <div className="flex items-center gap-4">
-              <Link className="hover:text-slate-950" href="/probuild/mentions-legales">
+              <Link className="hover:text-slate-950" href="/buildflow/mentions-legales">
                 Mentions légales
               </Link>
-              <Link className="hover:text-slate-950" href="/probuild/confidentialite">
+              <Link className="hover:text-slate-950" href="/buildflow/confidentialite">
                 Confidentialité
               </Link>
             </div>

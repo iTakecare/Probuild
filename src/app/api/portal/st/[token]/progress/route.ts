@@ -1,10 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import { createAdminClient } from "@/lib/supabase/admin";
 
 function clampProgress(value: number) {
   if (!Number.isFinite(value)) return 0;
@@ -13,6 +8,7 @@ function clampProgress(value: number) {
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {
+    const supabaseAdmin = createAdminClient();
     const { token } = await params;
     const body = await request.json();
     const progressRaw = Number(body?.progress);

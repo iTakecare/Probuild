@@ -3,9 +3,9 @@ import Link from "next/link";
 import Reveal from "@/components/marketing/Reveal";
 
 export const metadata: Metadata = {
-  title: "Confidentialité | ProBuild",
+  title: "Confidentialité | BuildFlow",
   description:
-    "Politique de confidentialité ProBuild: données collectées via le formulaire de démo, finalités, conservation, droits et contact.",
+    "Politique de confidentialité BuildFlow: données collectées via le formulaire de démo, finalités, conservation, droits et contact.",
 };
 
 function H2({ children }: { children: React.ReactNode }) {
@@ -35,7 +35,7 @@ export default function ConfidentialitePage() {
             Politique de confidentialité
           </h1>
           <p className="mt-4 text-sm text-slate-700 leading-relaxed">
-            Cette page décrit comment ProBuild traite vos données lorsque vous demandez une démo ou utilisez les portails
+            Cette page décrit comment BuildFlow traite vos données lorsque vous demandez une démo ou utilisez les portails
             publics. Elle peut être adaptée selon votre société et vos obligations.
           </p>
         </div>
@@ -112,11 +112,11 @@ export default function ConfidentialitePage() {
       </div>
 
       <div className="mt-8 flex items-center justify-between gap-3 flex-wrap">
-        <Link className="text-sm text-slate-700 hover:text-slate-950 underline underline-offset-2" href="/probuild">
+        <Link className="text-sm text-slate-700 hover:text-slate-950 underline underline-offset-2" href="/buildflow">
           Retour au site
         </Link>
         <Link
-          href="/probuild#contact"
+          href="/buildflow#contact"
           className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white shadow-sm"
           style={{
             background: "linear-gradient(90deg, rgba(37,99,235,1) 0%, rgba(249,115,22,1) 100%)",

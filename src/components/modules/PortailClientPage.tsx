@@ -270,9 +270,9 @@ export default function PortailClientPage() {
                               toast.error("Email client manquant");
                               return;
                             }
-                            const subject = encodeURIComponent("Votre portail ProBuild");
+                            const subject = encodeURIComponent("Votre portail BuildFlow");
                             const body = encodeURIComponent(
-                              `Bonjour ${clientName},\n\nVoici votre lien d'accès au portail ProBuild:\n${portalUrl(portal.access_token)}\n\nBonne journée.`
+                              `Bonjour ${clientName},\n\nVoici votre lien d'accès au portail BuildFlow:\n${portalUrl(portal.access_token)}\n\nBonne journée.`
                             );
                             window.open(`mailto:${clientEmail}?subject=${subject}&body=${body}`);
                           }}
