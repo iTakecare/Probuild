@@ -23,8 +23,8 @@ import type { VatRate } from "./types";
 /** Lots proposés sur un chantier vide (§ 3.2), avec le métier du socle auquel ils se rattachent quand il existe. */
 const DEFAULT_LOTS: { key: string; trade?: string }[] = [
   { key: "demolition", trade: "demolition" },
-  { key: "installation" },
-  { key: "grosOeuvre", trade: "maconnerie" },
+  { key: "installation", trade: "installation" },
+  { key: "grosOeuvre", trade: "gros_oeuvre" },
   { key: "sanitaire", trade: "sanitaire" },
   { key: "chauffage", trade: "chauffage" },
   { key: "electricite", trade: "electricite" },
@@ -115,7 +115,10 @@ export function StructureEditor({ project }: { project: Project }) {
     act(async () => {
       const position = await freePosition(lotId, parentId, after);
       const [created] = await insertItems([{ lot_id: lotId, parent_id: parentId, label: "", unit: after?.unit ?? "pce", quantity: 0, unit_price: 0, vat_rate: after?.vat_rate ?? null, trade_id: lots.find((l) => l.id === lotId)?.trade_id ?? null, origin: "free", position, ...preset }]);
-      if (created) setFocus(`${created.id}:label`);
+      if (!created) return;
+      // Écran large : le curseur se pose dans la nouvelle ligne. Téléphone : la fiche du poste s'ouvre.
+      if (window.matchMedia("(min-width: 768px)").matches) setFocus(`${created.id}:label`);
+      else setDetail(created);
     });
 
   const duplicate = (item: Item) =>
@@ -236,7 +239,7 @@ export function StructureEditor({ project }: { project: Project }) {
     const locked = !canEdit;
     return (
       <div key={item.id} role="row" className={cn("grid items-center gap-1 border-t border-line/60 px-3 py-1", grid, isChild && "bg-surface-2/40")} onKeyDown={(e) => onRowKey(e, lotNode, item)}>
-        <TextCell cell={`${item.id}:code`} value={item.code} onCommit={(v) => save({ code: v })} disabled={locked} ariaLabel={t("devis.cols.code")} className="num text-xs text-muted" />
+        <TextCell cell={`${item.id}:code`} value={item.code} onCommit={(v) => save({ code: v })} disabled={locked} placeholder={item.source_ref} ariaLabel={t("devis.cols.code")} className="num text-xs text-muted" />
         <div className={cn("flex min-w-0 items-center gap-1", isChild && "pl-5")}>
           {isChild && <CornerDownRight className="h-3.5 w-3.5 shrink-0 text-faint" />}
           <TextCell cell={`${item.id}:label`} value={item.label} onCommit={(v) => save({ label: v })} disabled={locked} placeholder={t(isText ? "devis.textPlaceholder" : "devis.labelPlaceholder")} ariaLabel={t("devis.cols.label")} className={cn(isText && "italic text-muted", hasChildren && "font-medium")} />
@@ -300,6 +303,34 @@ export function StructureEditor({ project }: { project: Project }) {
     );
   };
 
+  /** Ligne compacte pour téléphone : l'essentiel, et la fiche du poste au toucher. */
+  const renderCompact = (node: ItemNode | null, item: Item, isChild: boolean) => {
+    const hasChildren = !!node && node.children.length > 0;
+    const isText = item.kind === "text";
+    const sale = hasChildren ? node!.sale : isText ? 0 : lineSale(item);
+    const quantity = Number(item.quantity);
+    const facts = [item.code || item.source_ref, hasChildren ? null : `${fmtNum(quantity, quantity % 1 === 0 ? 0 : 2)} ${item.unit} × ${fmtEur(Number(item.unit_price))}`, item.kind === "option" ? t("devis.kinds.option") : null].filter(Boolean);
+    return (
+      <li key={item.id} className={cn("flex items-center gap-1 border-t border-line/60 py-2 pl-3 pr-1", isChild && "bg-surface-2/40 pl-7")}>
+        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setDetail(item)}>
+          <span className={cn("block text-sm", isText ? "italic text-muted" : "font-medium")}>{item.label || t(isText ? "devis.textPlaceholder" : "devis.labelPlaceholder")}</span>
+          {!isText && <span className="num block text-xs text-muted">{facts.join(" · ")}</span>}
+        </button>
+        {!isText && <span className={cn("num shrink-0 px-1 text-sm", item.kind === "option" ? "text-muted" : "font-medium")}>{fmtEur(sale)}</span>}
+        {canEdit && !isChild && !isText && (
+          <IconButton label={t("devis.actions.addSub")} onClick={() => void addAfter(item.lot_id, item.id, null, { unit: item.unit, vat_rate: item.vat_rate })} disabled={busy}>
+            <CornerDownRight className="h-4 w-4" />
+          </IconButton>
+        )}
+        {canEdit && (
+          <IconButton label={t("common.delete")} onClick={() => remove(item, hasChildren)} tone="bad" disabled={busy}>
+            <Trash2 className="h-4 w-4" />
+          </IconButton>
+        )}
+      </li>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -334,7 +365,7 @@ export function StructureEditor({ project }: { project: Project }) {
       {minimumFee > 0 && tot.sale > 0 && tot.sale < minimumFee && (
         <div className="rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-sm">{t("devis.minimumFee", { fee: fmtEur(minimumFee), total: fmtEur(tot.sale), gap: fmtEur(round2(minimumFee - tot.sale)) })}</div>
       )}
-      <ErrorNote error={actionError} />
+      <ErrorNote error={actionError ?? updateItem.error ?? saveLot.error} />
 
       {lots.length === 0 ? (
         <EmptyState
@@ -399,7 +430,8 @@ export function StructureEditor({ project }: { project: Project }) {
                   </div>
                 )}
               </div>
-              <div className="overflow-x-auto">
+              <ul className="md:hidden">{lotNode.nodes.map((node) => [renderCompact(node, node.item, false), ...node.children.map((c) => renderCompact(null, c, true))])}</ul>
+              <div className="hidden overflow-x-auto md:block">
                 <div className={minWidth} role="table">
                   {lotNode.nodes.length > 0 && (
                     <div role="row" className={cn("eyebrow grid gap-1 border-t border-line/60 bg-surface-2/60 px-3 py-2", grid)}>
@@ -472,7 +504,7 @@ export function StructureEditor({ project }: { project: Project }) {
               </div>
             )}
           </dl>
-          {canEdit && <p className="mt-4 text-xs text-faint">{t("devis.keyboardHelp")}</p>}
+          {canEdit && <p className="mt-4 hidden text-xs text-faint md:block">{t("devis.keyboardHelp")}</p>}
         </Card>
       )}
 

@@ -132,7 +132,8 @@ export function ImportPanel({ project }: { project: Project }) {
         inputs.push({
           lot_id: lotId,
           label: r.label,
-          code: l?.code ?? "",
+          // Sans poste de bibliothèque, le code affiché est la référence de l'architecte.
+          code: l?.code ?? r.ref,
           source_ref: r.ref,
           unit: r.unit || l?.unit || "pce",
           quantity: r.quantity ?? 0,
