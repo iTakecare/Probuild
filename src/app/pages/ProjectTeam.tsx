@@ -6,6 +6,8 @@ import { useOrg } from "@/app/org";
 import { useLots, usePartners, useProjectMemberLots, useProjectMembers, useRemoveProjectMember, useSaveProjectMember, useTrades } from "@/app/api";
 import { PROJECT_ROLES, type Project, type ProjectMember, type ProjectRole } from "@/domain/types";
 import { Badge, Card, EmptyState, ErrorNote, Field, Modal, Spinner } from "@/components/ui";
+// Accès d'un intervenant à son espace, par lien personnel (module portail).
+import { MemberAccess } from "@/modules/portail/invitations";
 
 interface Draft {
   id?: string;
@@ -105,6 +107,7 @@ export function ProjectTeam({ project }: { project: Project }) {
                 </div>
                 {canEdit && (
                   <div className="flex shrink-0 gap-1">
+                    <MemberAccess member={m} projectId={project.id} projectName={project.name} />
                     <button type="button" className="btn-ghost h-8 w-8 px-0" onClick={() => edit(m)} aria-label={t("common.edit")} title={t("common.edit")}>
                       <Pencil className="h-4 w-4" />
                     </button>
