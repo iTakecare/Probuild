@@ -82,6 +82,16 @@ begin
     execute format('grant execute on function %s to anon', r.sig);
   end loop;
 end $$;
+-- Fonctions internes (commentaire commençant par « [interne] ») : appelées par des vues, des triggers ou d'autres
+-- fonctions, jamais directement par l'API. service_role garde le droit.
+do $$
+declare r record;
+begin
+  for r in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and coalesce(obj_description(p.oid, 'pg_proc'), '') like '[interne]%' loop
+    execute format('revoke execute on function %s from authenticated, anon, public', r.sig);
+  end loop;
+end $$;
 -- Le journal des migrations est en lecture seule pour les clients ; RLS fait le reste sur les tables métier.
 revoke insert, update, delete, truncate on public.schema_migrations from authenticated;
 notify pgrst, 'reload schema';

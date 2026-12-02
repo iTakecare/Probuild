@@ -56,7 +56,25 @@ Règles qui en découlent pour un module :
   `create_access_token(p_org, p_purpose, p_project, p_target_type, p_target_id, p_partner, p_member, p_days)`, qui rend le jeton **une seule fois**.
   L'écran s'inscrit dans `ACTIONS` de `src/modules/portail/TokenPage.tsx`, sous la valeur de `purpose` ;
 - le prix de vente n'est jamais montré à un sous-traitant, le prix d'un sous-traitant jamais à un autre ni au client (§ 2.4, 4.3) ;
-- toute action sur un prix, une date, un avenant ou une validation laisse une trace : trigger `audit_row()` sur la table, ou appel de `audit(...)`.
+- toute action sur un prix, une date, un avenant ou une validation laisse une trace : trigger `audit_row()` sur la table, ou appel de `audit(...)`
+  depuis une fonction `security definer` (jamais depuis l'application : `audit` est fermée à l'API).
+
+### Écrire une fonction sans ouvrir de brèche
+
+Trois pièges rencontrés et corrigés dans le socle (migrations `2026120201910*` à `…019300`) ; un module ne les réintroduit pas :
+
+1. **Un droit inconnu vaut NULL, et `if not (NULL)` ne lève rien.** Dans une fonction plpgsql, toujours
+   `if not coalesce(public.can_edit_org(p_org), false) then raise exception 'Accès refusé' using errcode = '42501'; end if;`.
+   Les fonctions de droit du socle (`is_org_staff`, `can_edit_org`, `can_see_costs`, `is_project_member`…) rendent vrai ou faux, jamais NULL.
+2. **Dans une fonction `security definer`, `current_user` est le propriétaire**, pas l'appelant. On identifie l'appelant par `auth.uid()`
+   et les fonctions de droit ; le contexte de service par `is_service_context()`.
+3. **Toute fonction de `public` est appelable par l'API** par un compte connecté (`setup.sh` repose ce droit à chaque installation).
+   Une fonction `security definer` qui prend un `p_org` ou un `p_project` **vérifie donc elle-même** le droit de l'appelant.
+   Une fonction qui ne doit servir qu'à d'autres fonctions ou à des triggers porte un commentaire commençant par `[interne]` :
+   `setup.sh` la ferme aux comptes connectés. Attention : une fonction appelée **par une vue** s'exécute avec les droits de celui qui lit
+   la vue ; elle ne peut pas être `[interne]`, elle se protège par son propre contrôle.
+
+Après chaque migration qui touche aux droits : se connecter avec un compte d'une **autre** entreprise et vérifier qu'il ne lit ni n'écrit rien.
 
 ## Migrations
 
