@@ -1,0 +1,212 @@
+# ============================================================
+#  BuildFlow — Supabase auto-hébergé (VPS iTakecare, Traefik sur deploy_internal)
+#  API : https://buildflow.vibecodestudio.io/api  (préfixe /api retiré par Traefik → Kong)
+#  Studio : interne uniquement (aucun port publié sur l'hôte).
+#  Services : Postgres, GoTrue (comptes), PostgREST (API), Storage (photos, plans, documents), Kong.
+#  Pas de realtime ni d'edge functions : les règles vivent dans Postgres (RLS, RPC, vues overlane_*).
+#  Kong et les services s'adressent par nom de conteneur (buildflow-*) : plusieurs stacks Supabase
+#  partagent le réseau deploy_internal et les alias génériques (auth, rest…) y sont ambigus.
+# ============================================================
+
+name: buildflow-supabase
+
+networks:
+  internal:
+  deploy_internal:
+    external: true
+
+volumes:
+  pgdata:
+  storage:
+
+services:
+
+  db:
+    image: supabase/postgres:15.6.1.143
+    container_name: buildflow-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXP: 3600
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supabase_admin -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  auth:
+    image: supabase/gotrue:v2.164.0
+    container_name: buildflow-auth
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${SUPABASE_URL}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      GOTRUE_SITE_URL: ${SITE_URL}
+      GOTRUE_URI_ALLOW_LIST: ${SITE_URL},${SITE_URL}/app,http://localhost:8082,http://localhost:8082/app
+      GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP}
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: ${MAILER_AUTOCONFIRM:-true}
+      # SMTP (Resend) : laisser vide tant que l'envoi d'e-mails n'est pas configuré
+      GOTRUE_SMTP_HOST: ${SMTP_HOST:-}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-465}
+      GOTRUE_SMTP_USER: ${SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL:-no-reply@buildflow.vibecodestudio.io}
+      GOTRUE_SMTP_SENDER_NAME: BuildFlow
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+    networks:
+      - internal
+
+  rest:
+    image: postgrest/postgrest:v12.2.3
+    container_name: buildflow-rest
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      PGRST_DB_SCHEMAS: public,storage,graphql_public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: 3600
+    networks:
+      - internal
+
+  storage:
+    image: supabase/storage-api:v1.11.13
+    container_name: buildflow-storage
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      POSTGREST_URL: http://buildflow-rest:3000
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # 200 Mo par fichier : plans PDF, vidéos de visite
+      FILE_SIZE_LIMIT: 209715200
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: eu-west-1
+      GLOBAL_S3_BUCKET: stub
+      IS_MULTITENANT: "false"
+      STORAGE_S3_REGION: eu-west-1
+    volumes:
+      - storage:/var/lib/storage
+    networks:
+      - internal
+
+  meta:
+    image: supabase/postgres-meta:v0.84.2
+    container_name: buildflow-meta
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PG_META_PORT: 8080
+      PG_META_DB_HOST: db
+      PG_META_DB_PORT: 5432
+      PG_META_DB_NAME: ${POSTGRES_DB}
+      PG_META_DB_USER: supabase_admin
+      PG_META_DB_PASSWORD: ${POSTGRES_PASSWORD}
+    networks:
+      - internal
+
+  studio:
+    image: supabase/studio:20241014-c083b3b
+    container_name: buildflow-studio
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      STUDIO_PG_META_URL: http://buildflow-meta:8080
+      HOSTNAME: "0.0.0.0"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DEFAULT_ORGANIZATION_NAME: BuildFlow
+      DEFAULT_PROJECT_NAME: BuildFlow
+      SUPABASE_URL: http://buildflow-kong:8000
+      SUPABASE_PUBLIC_URL: ${SUPABASE_URL}
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+    networks:
+      - internal
+
+  kong:
+    image: kong:3.8
+    container_name: buildflow-kong
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "kong health"]
+      interval: 30s
+      timeout: 30s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      - auth
+      - rest
+      - storage
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /tmp/kong.yml
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth
+      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
+      KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
+      # Dépôt de fichiers : 200 Mo au plus, un peu de marge pour l'enveloppe.
+      KONG_NGINX_HTTP_CLIENT_MAX_BODY_SIZE: 210m
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+    # La config déclarative de Kong ne substitue pas les ${VAR} : on le fait au démarrage avec sed.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        rm -f /usr/local/kong/sockets/* 2>/dev/null || true
+        sed -e "s|\$${SUPABASE_ANON_KEY}|$$SUPABASE_ANON_KEY|g" \
+            -e "s|\$${SUPABASE_SERVICE_KEY}|$$SUPABASE_SERVICE_KEY|g" \
+            /home/kong/temp.yml > /tmp/kong.yml \
+        && /docker-entrypoint.sh kong docker-start
+    volumes:
+      - ./kong.yml:/home/kong/temp.yml:ro
+    networks:
+      - internal
+      - deploy_internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=deploy_internal"
+      # Même hôte que le site, préfixe /api retiré avant Kong : pas de DNS ni de certificat supplémentaire.
+      - "traefik.http.routers.buildflow2-api.rule=Host(`${PUBLIC_HOST}`) && PathPrefix(`/api/`)"
+      - "traefik.http.routers.buildflow2-api.entrypoints=websecure"
+      - "traefik.http.routers.buildflow2-api.tls=true"
+      - "traefik.http.routers.buildflow2-api.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.buildflow2-api.priority=100"
+      - "traefik.http.routers.buildflow2-api.middlewares=buildflow2-api-strip"
+      - "traefik.http.middlewares.buildflow2-api-strip.stripprefix.prefixes=/api"
+      - "traefik.http.services.buildflow2-api.loadbalancer.server.port=8000"

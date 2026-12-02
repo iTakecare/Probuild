@@ -1,0 +1,53 @@
+# BuildFlow — déploiement sur le VPS iTakecare (Traefik gère TLS et le routage)
+# Les variables VITE_SUPABASE_* sont lues depuis deploy/.env sur le VPS (non versionné) ;
+# écrites par deploy/supabase/gen-env.sh (URL de l'API et clé publique).
+# Nom de projet explicite : sans lui, Compose prendrait le nom du dossier « deploy »,
+# qui est aussi celui de la stack d'infrastructure partagée du VPS.
+name: buildflow-v2
+
+networks:
+  internal:
+  deploy_internal:
+    external: true
+
+services:
+  frontend: &frontend
+    image: buildflow-frontend:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-}
+    container_name: buildflow-frontend
+    restart: unless-stopped
+    # Traefik n'envoie rien à un conteneur tant qu'il n'est pas « healthy ». Pendant le démarrage le contrôle
+    # passe toutes les secondes (start_interval) : le site est servi en 1 à 2 s au lieu d'attendre 30 s.
+    # Le fichier /tmp/drain rend le conteneur « unhealthy » : deploy.sh s'en sert pour le sortir de Traefik
+    # avant de l'arrêter, afin qu'aucune requête ne lui arrive pendant son arrêt.
+    healthcheck:
+      test: ["CMD-SHELL", "[ ! -e /tmp/drain ] && wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 1
+      start_period: 20s
+      start_interval: 1s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=deploy_internal"
+      - "traefik.http.routers.buildflow2-frontend.priority=1"
+      - "traefik.http.routers.buildflow2-frontend.rule=Host(`${BUILDFLOW_DOMAIN:-buildflow.vibecodestudio.io}`)"
+      - "traefik.http.routers.buildflow2-frontend.entrypoints=websecure"
+      - "traefik.http.routers.buildflow2-frontend.tls.certresolver=letsencrypt"
+      - "traefik.http.services.buildflow2-frontend.loadbalancer.server.port=80"
+    networks:
+      - deploy_internal
+      - internal
+
+  # Doublure le temps d'un déploiement (deploy/deploy.sh) : même image et mêmes règles Traefik que « frontend »,
+  # elle sert le site pendant que le conteneur principal est remplacé, puis elle est retirée. Jamais lancée seule.
+  frontend-next:
+    <<: *frontend
+    container_name: buildflow-frontend-next
+    restart: "no"
+    profiles: ["swap"]
