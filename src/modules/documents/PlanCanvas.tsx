@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { ErrorNote, Spinner } from "@/components/ui";
@@ -36,6 +37,7 @@ export function PlanCanvas({ path, format, pins, selectedId, onSelect, onPick, p
   const url = useSignedUrl(path);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const docRef = useRef<{ url: string; doc: Promise<PDFDocumentProxy> } | null>(null);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [rendering, setRendering] = useState(false);
@@ -61,7 +63,9 @@ export function PlanCanvas({ path, format, pins, selectedId, onSelect, onPick, p
     (async () => {
       const [pdfjs, worker] = await Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")]);
       pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-      const doc = await pdfjs.getDocument({ url: url.data }).promise;
+      // Le document n'est téléchargé qu'une fois par lien : changer de page ne le recharge pas.
+      if (docRef.current?.url !== url.data) docRef.current = { url: url.data!, doc: pdfjs.getDocument({ url: url.data }).promise };
+      const doc = await docRef.current.doc;
       if (cancelled) return;
       setPages(doc.numPages);
       const pg = await doc.getPage(Math.min(page, doc.numPages));
@@ -109,7 +113,7 @@ export function PlanCanvas({ path, format, pins, selectedId, onSelect, onPick, p
       </div>
     );
 
-  const visible = pins.filter((p) => (isPdf ? p.page === page : true));
+  const visible = pins.filter((p) => (isPdf ? Number(p.page) === page : true));
   const dot = (p: { x: number; y: number }, label: string, cls: string, key: string, onClick?: () => void) => (
     <button
       key={key}
@@ -119,7 +123,7 @@ export function PlanCanvas({ path, format, pins, selectedId, onSelect, onPick, p
         onClick?.();
       }}
       className={cn("absolute flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-[11px] font-bold shadow-pop ring-2 ring-white", cls)}
-      style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}
+      style={{ left: `${Number(p.x) * 100}%`, top: `${Number(p.y) * 100}%` }}
     >
       {label}
     </button>

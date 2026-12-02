@@ -327,9 +327,9 @@ function Validations({ projectId }: { projectId: string }) {
               <Badge tone={validationTone(r.status)}>{t(`portail.validations.statuses.${r.status}`)}</Badge>
             </div>
             {r.description && <p className="mt-2 whitespace-pre-wrap text-sm">{r.description}</p>}
-            {r.options.length > 0 && (
+            {(r.options ?? []).length > 0 && (
               <ul className="mt-3 space-y-1 text-sm">
-                {r.options.map((o) => (
+                {(r.options ?? []).map((o) => (
                   <li key={o.key} className={`flex flex-wrap items-baseline gap-x-3 rounded-lg px-2 py-1 ${r.chosen_option === o.key ? "bg-ok/10 font-medium" : "bg-surface-2"}`}>
                     <span>{o.label}</span>
                     {o.price_delta != null && <span className="num text-xs text-muted">{Number(o.price_delta) > 0 ? "+" : ""}{fmtEur(Number(o.price_delta))}</span>}
@@ -362,10 +362,10 @@ function Validations({ projectId }: { projectId: string }) {
       <Modal open={!!answer} onClose={() => { setAnswer(null); respond.reset(); }} title={answer?.request.title ?? ""}>
         {answer && (
           <form onSubmit={submit} className="space-y-4">
-            {!answer.refusing && answer.request.options.length > 0 && (
+            {!answer.refusing && (answer.request.options ?? []).length > 0 && (
               <fieldset className="space-y-2">
                 <legend className="mb-1.5 text-xs font-medium text-muted">{t("portail.validations.pickOption")}</legend>
-                {answer.request.options.map((o) => (
+                {(answer.request.options ?? []).map((o) => (
                   <label key={o.key} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${answer.option === o.key ? "border-accent bg-accent/5" : "border-line"}`}>
                     <input type="radio" name="option" checked={answer.option === o.key} onChange={() => setAnswer({ ...answer, option: o.key })} required />
                     <span className="flex-1 font-medium">{o.label}</span>

@@ -43,6 +43,10 @@ export function TokenPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["token_info", token],
     retry: false,
+    // Lu une seule fois : un lien à usage unique (invitation) cesse d'exister dès qu'il a servi, sans que l'écran en cours doive disparaître.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     queryFn: () => run<TokenInfo>(supabase.rpc("token_info", { p_token: token })),
   });
   const Action = data ? ACTIONS[data.purpose] : undefined;
