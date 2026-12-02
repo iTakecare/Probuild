@@ -105,7 +105,7 @@ export function buildComparison(tender: Tender, tenderItems: TenderItem[], invit
         c.lowest = prices.length > 1 && c.unitPrice === min;
         c.gapPct = min > 0 ? ((c.unitPrice - min) / min) * 100 : null;
       }
-      return { item, budgetUnit: src ? n(src.cost_price) : null, saleUnit: src ? n(src.unit_price) : null, cells, min, max };
+      return { item, budgetUnit: n(item.budget_cost_before) ?? (src ? n(src.cost_price) : null), saleUnit: src ? n(src.unit_price) : null, cells, min, max };
     });
 
   const sum = (pick: (r: ComparisonRow) => number | null) => {

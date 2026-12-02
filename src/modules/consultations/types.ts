@@ -38,6 +38,8 @@ export interface TenderItem {
   quantity: number;
   description: string;
   position: number;
+  /** Coût budgété du poste juste avant l'attribution (l'attribution peut remplacer le coût du devis). */
+  budget_cost_before: number | null;
 }
 
 export type InvitationStatus = "draft" | "invited" | "viewed" | "declined" | "submitted" | "awarded" | "not_retained";
