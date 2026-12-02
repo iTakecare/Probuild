@@ -5,6 +5,7 @@ import { Badge, Card, EmptyState, ErrorNote, Field, Modal, Spinner, type Tone } 
 import { fmtDate, fmtEur, todayIso } from "@/lib/format";
 import { t } from "@/i18n";
 import { useCurrentOrg, useOrg } from "@/app/org";
+import { SendEmailButton } from "@/components/email";
 import { useItems, usePartners } from "@/app/api";
 import type { Project } from "@/domain/types";
 import { daysLate, depositLine, finalLines, invoiceTotals, lineAmount, num, progressLines, round2, type BillableItem, type DraftLine } from "./calc";
@@ -537,6 +538,12 @@ export function Invoices({ project }: { project: Project }) {
             <Field label={t("finances.reminder.body")}>
               <textarea className="input h-64 py-2" readOnly value={reminder.body} />
             </Field>
+            {reminding && client(reminding)?.email && (
+              <SendEmailButton
+                draft={{ orgId: org.id, projectId: project.id, kind: "facture_relance", to: client(reminding)?.email ?? "", toName: client(reminding)?.name ?? "", subject: reminder.subject, body: reminder.body }}
+                onSent={() => void act(() => remind.mutateAsync(reminding.id))}
+              />
+            )}
             {error != null && <ErrorNote error={error} />}
           </div>
         )}

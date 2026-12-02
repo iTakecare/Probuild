@@ -12,7 +12,7 @@ ni aux fichiers d'un autre module.
 | Consultations | `src/modules/consultations/` | `consultations` | `/app/consultations` | `tenders`, `tender_*`, `purchase_orders`, `purchase_order_items`, `clauses`, `interface_tasks`, `partner_documents`, `document_requirements` |
 | Planning | `src/modules/planning/` | `planning` | `/app/planning` | `phases`, `schedule_tasks`, `schedule_dependencies`, `schedule_changes`, `schedule_templates`, `partner_unavailabilities` |
 | Suivi | `src/modules/suivi/` | `suivi` | — | `journal_entries`, `progress_statements`, `progress_lines`, `reserves`, `receptions`, `checklist_templates`, `checklist_runs`, `attendance` |
-| Finances | `src/modules/finances/` | `finances` | `/app/finances` | `change_orders`, `invoices`, `invoice_lines`, `payments`, `supplier_invoices`, `material_orders`, `peppol_transmissions`, vue `project_financials` |
+| Finances | `src/modules/finances/` | `finances` | `/app/finances` | `change_orders`, `invoices`, `invoice_lines`, `payments`, `supplier_invoices`, `material_orders`, `peppol_transmissions`, `finance_settings`, `accounting_exports`, vue `project_financials` |
 | Documents | `src/modules/documents/` | `documents` | — | `documents`, `plans`, `plan_versions`, `plan_annotations`, `handover_items`, bucket `chantiers` |
 | Portail | `src/modules/portail/` | `echanges` | `/p/:token`, `/espace` (hors coquille) | `messages`, `validation_requests`, `validation_responses`, `meeting_minutes`, `finish_choices`, `finish_options`, `notifications`, `tasks`, `partner_ratings`, `access_tokens`, vues `portal_*` |
 

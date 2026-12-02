@@ -198,7 +198,7 @@ export const fr: Dict = {
   },
   reminder: {
     title: "Relance de la facture {n}",
-    noSend: "Le texte est prêt à copier dans votre messagerie : l'application n'envoie aucun e-mail.",
+    noSend: "« Envoyer par e-mail » fait partir la relance au client et la note dans l'historique. Sans adresse chez le client, copiez le texte dans votre messagerie puis notez la relance.",
     subject: "Objet",
     body: "Message",
     copy: "Copier le texte",
