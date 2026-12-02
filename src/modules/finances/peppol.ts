@@ -7,8 +7,10 @@
  *   3. un service côté serveur, qui détient la clé du point d'accès agréé choisi par l'entreprise, lit les lignes
  *      « queued » de peppol_transmissions, envoie ubl_xml au point d'accès et rend le résultat par
  *      finances_peppol_result(transmission, 'sent' | 'delivered' | 'failed', prestataire, référence, erreur).
- * L'étape 3 n'existe pas tant qu'aucun contrat de point d'accès n'est signé : aucune facture ne passe donc à
- * « transmise » ; la clé du prestataire ne se pose jamais dans le navigateur ni dans finance_settings.
+ * L'étape 3 est faite par Overlane (connecteurs Billit et Recommand de ses Intégrations, fonction connector-sync) :
+ * il détient la clé du point d'accès de l'entreprise et la clé de service de BuildFlow. Tant que l'entreprise n'y a
+ * relié aucun point d'accès, aucune facture ne passe à « transmise ». La clé du prestataire ne se pose jamais dans
+ * le navigateur ni dans finance_settings.
  */
 
 /** Points d'accès proposés (voir le rapport du module) ; « other » : un prestataire que l'entreprise a déjà. */

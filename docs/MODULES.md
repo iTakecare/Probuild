@@ -167,5 +167,5 @@ une personne en ligne reçoit toujours la nouvelle version. `deploy/nginx.conf` 
 - la **synchronisation hors ligne générale** (seuls le pointage et la note de journal partent d'une file ; voir « Hors connexion ») ;
 - l'**application mobile native** (l'application web s'installe sur l'écran d'accueil) ;
 - l'**agent WhatsApp** (il faut un compte WhatsApp Business et un numéro dédié) ;
-- l'**envoi Peppol réel** : le fichier UBL et la file « prête à transmettre » existent ; l'envoyeur attend le choix d'un point d'accès (contrat décrit en tête de `src/modules/finances/peppol.ts`) ;
+- l'**envoi Peppol** ne se fait pas d'ici : BuildFlow prépare le fichier UBL et la file « prête à transmettre », Overlane transmet par le point d'accès de l'entreprise (Billit ou Recommand, relié dans ses Intégrations) et inscrit le résultat par `finances_peppol_result` (contrat en tête de `src/modules/finances/peppol.ts`, envoi décrit dans `docs/CONNECTEURS.md` d'Overlane). La réception de factures par Peppol n'existe pas ;
 - un **import d'écritures WinAuditor** : l'éditeur n'en publie pas le format ; on lui remet des factures UBL.

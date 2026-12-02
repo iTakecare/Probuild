@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.2.1",
+    date: "2026-12-02",
+    title: "Facture électronique : l'envoi Peppol passe par Overlane",
+    items: [
+      "Finances → Comptabilité et Peppol : le point d'accès (Billit ou Recommand) se relie depuis les Intégrations d'Overlane. Une fois relié, les factures « prêtes à transmettre » partent d'elles-mêmes et leur état (transmise, remise au client, envoi refusé avec son motif) s'inscrit sur la facture.",
+    ],
+  },
+  {
     version: "2.2.0",
     date: "2026-12-02",
     title: "E-mails, pointage par QR code, sans réseau, facture électronique",

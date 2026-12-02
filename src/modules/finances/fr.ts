@@ -377,9 +377,9 @@ export const fr: Dict = {
     participant: "Votre identifiant sur le réseau",
     participantHint: "Laissez vide pour utiliser votre numéro d'entreprise : {id}.",
     participantMissing: "Votre numéro de TVA manque ou n'est pas valable dans les Paramètres de l'entreprise.",
-    notConnected: "Aucun point d'accès n'est branché à BuildFlow pour l'instant. Les factures que vous préparez attendent dans la file, « prêtes à transmettre » ; aucune n'est envoyée ni présentée comme envoyée. En attendant, remettez le fichier UBL à votre comptable ou déposez-le dans le portail de votre prestataire.",
+    notConnected: "Le point d'accès se branche depuis Overlane (Intégrations → Facturation électronique) : Billit ou Recommand, avec la clé d'API de votre compte. Une fois branché, les factures de la file partent d'elles-mêmes, environ toutes les quinze minutes, et leur état s'inscrit ici. Tant qu'il ne l'est pas, elles attendent, « prêtes à transmettre » : aucune n'est envoyée ni présentée comme envoyée, et vous pouvez remettre le fichier UBL à votre comptable ou le déposer dans le portail de votre prestataire.",
     noProvider: "Aucun point d'accès Peppol n'est choisi (Finances → Comptabilité et Peppol).",
-    providerSet: "Point d'accès choisi : {name}. Il n'est pas encore branché à BuildFlow.",
+    providerSet: "Point d'accès choisi : {name}. L'envoi se fait par Overlane, une fois ce point d'accès relié dans ses Intégrations.",
     provider: {
       none: "Aucun pour l'instant",
       billit: "Billit",
@@ -397,7 +397,7 @@ export const fr: Dict = {
     },
     explain: {
       none: "Cette facture n'est pas dans la file Peppol.",
-      ready: "Prête à transmettre depuis le {date}. Elle n'est pas partie : elle sera envoyée quand un point d'accès sera branché.",
+      ready: "Prête à transmettre depuis le {date}. Elle n'est pas encore partie : elle part au prochain passage si un point d'accès est relié dans Overlane.",
       sent: "Transmise au point d'accès le {date}.",
       delivered: "Remise au client par le réseau Peppol le {date}.",
       failed: "Le point d'accès a refusé l'envoi : {error}",

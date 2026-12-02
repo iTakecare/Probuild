@@ -15,7 +15,7 @@ schéma de données complet, vues pour Overlane et Loge. Les **modules** (Devis,
 Documents, Échanges) ont leur route, leur entrée de menu, leur onglet et leur modèle de données ; leurs écrans arrivent
 un à un. Conventions : [docs/MODULES.md](docs/MODULES.md).
 
-Hors périmètre de cette version : mode hors ligne, application mobile native, agent WhatsApp, envoi Peppol réel, WinAuditor.
+Hors périmètre de cette version : mode hors ligne, application mobile native, agent WhatsApp, réception de factures par Peppol, WinAuditor. L'envoi Peppol passe par Overlane (Billit ou Recommand relié dans ses Intégrations).
 
 ## Technique
 
