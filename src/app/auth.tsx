@@ -1,11 +1,18 @@
 /** Authentification Supabase : session courante et actions de connexion. */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Session } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { rememberedIdentity, type Identity } from "@/lib/offline/identity";
+import { isOnline, setAuthSuspended, subscribeNet } from "@/lib/offline/net";
 
 interface AuthState {
   /** false tant que la session n'est pas connue */
   ready: boolean;
+  /**
+   * Vrai quand le compte est seulement « reconnu » : son jeton a expiré sans réseau et n'a pas pu être renouvelé.
+   * Les écrans déjà consultés s'ouvrent en lecture ; rien ne part vers le serveur avant le retour du réseau.
+   */
+  offlineIdentity: boolean;
   userId: string | null;
   email: string | null;
   signInWithPassword: (email: string, password: string) => Promise<string | null>;
@@ -18,21 +25,58 @@ const Ctx = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  // Dernier compte de l'appareil, quand sa session ne peut pas être vérifiée faute de réseau (src/lib/offline/identity.ts).
+  const [fallback, setFallback] = useState<Identity | null>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    let settled = false;
+    // Sans réseau, le renouvellement d'un jeton expiré insiste une dizaine de secondes avant d'abandonner :
+    // on n'attend pas pour ouvrir l'application au compte déjà connu de l'appareil.
+    const early = window.setTimeout(
+      () => {
+        if (settled) return;
+        const known = rememberedIdentity();
+        if (!known) return;
+        setFallback(known);
+        setReady(true);
+      },
+      isOnline() ? 2500 : 0,
+    );
+    supabase.auth.getSession().then(({ data, error }) => {
+      settled = true;
+      window.clearTimeout(early);
       setSession(data.session);
+      // Jeton expiré et serveur injoignable : la session est toujours sur l'appareil, seule sa vérification attend.
+      setFallback(!data.session && error && isAuthRetryableFetchError(error) ? rememberedIdentity() : null);
       setReady(true);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_evt, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
+    const { data: sub } = supabase.auth.onAuthStateChange((evt, s) => {
+      setSession(s);
+      if (s || evt === "SIGNED_OUT") setFallback(null);
+    });
+    return () => {
+      window.clearTimeout(early);
+      sub.subscription.unsubscribe();
+    };
   }, []);
+
+  const recognizedOnly = !session && !!fallback;
+  useEffect(() => {
+    // Tant que la session n'est pas vérifiée, aucune lecture ne part (elle partirait sans compte et reviendrait vide).
+    setAuthSuspended(recognizedOnly);
+    if (!recognizedOnly) return;
+    // Au retour du réseau, on redemande la session tout de suite au lieu d'attendre le prochain renouvellement automatique.
+    return subscribeNet(() => {
+      if (isOnline()) void supabase.auth.getSession().then(({ data }) => data.session && setSession(data.session));
+    });
+  }, [recognizedOnly]);
 
   const value = useMemo<AuthState>(
     () => ({
       ready,
-      userId: session?.user.id ?? null,
-      email: session?.user.email ?? null,
+      offlineIdentity: recognizedOnly,
+      userId: session?.user.id ?? fallback?.id ?? null,
+      email: session?.user.email ?? fallback?.email ?? null,
       signInWithPassword: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         return error ? error.message : null;
@@ -45,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut();
       },
     }),
-    [ready, session],
+    [ready, session, fallback, recognizedOnly],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

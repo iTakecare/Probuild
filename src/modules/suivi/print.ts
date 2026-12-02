@@ -126,6 +126,31 @@ ${s.note ? `<p class="small">${lines(s.note)}</p>` : ""}
   );
 }
 
+/** Affiche de pointage à poser sur le chantier : le QR code, le nom du chantier et le mode d'emploi en trois lignes. */
+export function buildAttendancePoster({ org, project, url, qrSvg }: { org: Organization; project: Project; url: string; qrSvg: string }): string {
+  const css = `
+.poster{text-align:center;padding-top:6mm}
+.poster h1{font-size:30pt;margin:10mm 0 2mm}
+.poster .site{font-size:15pt;font-weight:600}
+.poster .qr{width:110mm;height:110mm;margin:10mm auto 8mm}
+.poster .qr svg{width:100%;height:100%}
+.poster ol{display:inline-block;text-align:left;font-size:13pt;line-height:1.6;margin:0;padding-left:1.2em}
+.poster .foot{margin-top:10mm;font-size:8.5pt;color:#666;word-break:break-all}
+`;
+  return page(
+    t("suivi.attendance.qr.posterTitle"),
+    `<style>${css}</style><div class="poster">
+<div style="font-size:13pt;font-weight:600">${esc(org.name)}</div>
+<h1>${esc(t("suivi.attendance.qr.posterTitle"))}</h1>
+<div class="site">${esc(project.name)}</div>
+<div class="muted">${esc(siteLine(project))}</div>
+<div class="qr">${qrSvg}</div>
+<ol><li>${esc(t("suivi.attendance.qr.step1"))}</li><li>${esc(t("suivi.attendance.qr.step2"))}</li><li>${esc(t("suivi.attendance.qr.step3"))}</li></ol>
+<div class="foot">${esc(t("suivi.attendance.qr.posterFoot"))}<br>${esc(url)}</div>
+</div>`,
+  );
+}
+
 /** Ouvre la boîte d'impression du navigateur (« Enregistrer en PDF » y est proposé). */
 export function printHtml(html: string) {
   const frame = document.createElement("iframe");

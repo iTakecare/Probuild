@@ -178,4 +178,13 @@ export interface Attendance {
   method: "qr" | "manual" | "import";
   hourly_cost: number | null;
   note: string;
+  /** Entreprise donnée par une personne sans compte (pointage par QR) */
+  company_name: string;
+  /** Distance au chantier à l'arrivée et au départ, en mètres (si la personne a partagé sa position et que le chantier a la sienne) */
+  distance_m: number | null;
+  out_distance_m: number | null;
+  latitude: number | null;
+  longitude: number | null;
+  /** Pointé sans réseau : l'heure vient de l'appareil et a été transmise plus tard */
+  offline: boolean;
 }
