@@ -88,6 +88,17 @@ Mot de passe : ${PASSWORD}
 Rôle         : ${ROLE}
 Cet accès peut être retiré à tout moment : EMAIL="${EMAIL}" REVOKE=1 bash create-demo-access.sh
 TXT
+  if [[ "$ROLE" == "overlane" ]]; then
+    # Compte technique : ce qu'il faut reporter dans le connecteur d'Overlane (ou de Loge).
+    ORG_ID=$(sed -nE 's/.*org=([0-9a-f-]{36}).*/\1/p' "$TMP")
+    ANON_KEY="$(grep -E '^ANON_KEY=' .env | cut -d= -f2-)"
+    cat >> "$OUT" <<TXT
+URL de l'API             : https://${DOMAIN}/api
+Clé anon                 : ${ANON_KEY}
+Identifiant d'entreprise : ${ORG_ID}   (remoteCompanyId du connecteur)
+Vues lisibles            : overlane_companies, overlane_kpis, overlane_alerts, overlane_tasks, overlane_contacts, loge_works
+TXT
+  fi
   echo "✅ Accès créé. Identifiants dans ${OUT} (root seulement)."
 else
   echo "✅ Compte ${EMAIL} déjà existant : mot de passe inchangé, rattaché comme ${ROLE} de « ${ORG_SLUG} »."
