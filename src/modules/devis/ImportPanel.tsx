@@ -58,7 +58,8 @@ export function ImportPanel({ project }: { project: Project }) {
     try {
       toMapping(await readGrid(file), file.name);
     } catch (e) {
-      setError(new Error(t(e instanceof Error && e.message === "unsupported" ? "devis.import.errors.unsupported" : "devis.import.errors.unreadable")));
+      const code = e instanceof Error ? e.message : "";
+      setError(new Error(code === "unsupported" ? t("devis.import.errors.unsupported") : code === "scanned" ? t("devis.import.errors.scanned") : t("devis.import.errors.unreadable")));
     }
   };
 
@@ -132,7 +133,8 @@ export function ImportPanel({ project }: { project: Project }) {
         inputs.push({
           lot_id: lotId,
           label: r.label,
-          code: l?.code ?? "",
+          // Sans poste de bibliothèque, le code affiché est la référence de l'architecte.
+          code: l?.code ?? r.ref,
           source_ref: r.ref,
           unit: r.unit || l?.unit || "pce",
           quantity: r.quantity ?? 0,
@@ -168,7 +170,7 @@ export function ImportPanel({ project }: { project: Project }) {
         <div className="grid gap-4 lg:grid-cols-2">
           <Card title={t("devis.import.fileTitle")}>
             <p className="text-sm text-muted">{t("devis.import.fileBody")}</p>
-            <input ref={fileInput} type="file" accept=".xlsx,.xlsm,.csv,.txt,.tsv" className="hidden" onChange={(e) => void onFile(e.target.files?.[0]).then(() => (e.target.value = ""))} />
+            <input ref={fileInput} type="file" accept=".xlsx,.xlsm,.csv,.txt,.tsv,.pdf" className="hidden" onChange={(e) => void onFile(e.target.files?.[0]).then(() => (e.target.value = ""))} />
             <button
               type="button"
               className="mt-4 flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-line px-4 py-8 text-sm text-muted hover:border-accent/60 hover:text-fg"

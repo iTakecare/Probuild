@@ -68,7 +68,7 @@ export function QuotesPanel({ project }: { project: Project }) {
   /** Photographie de la structure telle qu'elle est maintenant, dans la nomenclature demandée. */
   const snapshotNow = (nomenclature: QuoteNomenclature): QuoteSnapshot => {
     const cctb = new Map((library.data ?? []).filter((l) => l.cctb_code).map((l) => [l.id, l.cctb_code]));
-    const codeOf = (i: Item) => (nomenclature === "cctb" && i.library_item_id && cctb.get(i.library_item_id)) || i.code;
+    const codeOf = (i: Item) => (nomenclature === "cctb" && i.library_item_id && cctb.get(i.library_item_id)) || i.code || i.source_ref;
     return buildSnapshot(project, client, lots, items, new Date().toISOString(), codeOf);
   };
   const live = useMemo(() => buildSnapshot(project, client, lots, items, ""), [project, client, lots, items]);

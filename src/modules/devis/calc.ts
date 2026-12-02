@@ -160,7 +160,7 @@ const snapLine = (i: Item, total: number, defaultRate: number, reverseCharge: bo
  * Fige la structure du chantier : ce que le client reçoit. Aucun coût, aucune marge.
  * `codeOf` choisit le code affiché (nomenclature maison ou CCTB).
  */
-export function buildSnapshot(project: Project, client: Partner | null, lots: Lot[], items: Item[], takenAt: string, codeOf: (i: Item) => string = (i) => i.code): QuoteSnapshot {
+export function buildSnapshot(project: Project, client: Partner | null, lots: Lot[], items: Item[], takenAt: string, codeOf: (i: Item) => string = (i) => i.code || i.source_ref): QuoteSnapshot {
   const tree = buildTree(lots, items);
   const rate = num(project.default_vat_rate);
   const rc = !!project.reverse_charge;
