@@ -1,5 +1,5 @@
 /**
- * Lecture d'un métré ou d'un devis existant : fichier Excel (.xlsx), CSV, ou tableau collé depuis un tableur.
+ * Lecture d'un métré ou d'un devis existant : fichier Excel (.xlsx), CSV, PDF (voir importPdf.ts), ou tableau collé.
  * Sans dépendance : un .xlsx est une archive zip de fichiers XML, lue ici avec les outils du navigateur.
  * Rend une grille de texte ; la correspondance des colonnes et les contrôles sont faits par `toImportRows`.
  */
@@ -145,11 +145,12 @@ export async function parseXlsx(buffer: ArrayBuffer): Promise<Grid> {
   return grid.filter((r) => r.some((c) => c !== ""));
 }
 
-/** Lit un fichier déposé : .xlsx, sinon texte délimité. Le format .xls (ancien Excel binaire) n'est pas lu. */
+/** Lit un fichier déposé : .xlsx, PDF contenant du texte, sinon texte délimité. Le format .xls (ancien Excel binaire) n'est pas lu. */
 export async function readGrid(file: File): Promise<Grid> {
   const name = file.name.toLowerCase();
   if (name.endsWith(".xlsx") || name.endsWith(".xlsm")) return parseXlsx(await file.arrayBuffer());
-  if (name.endsWith(".xls") || name.endsWith(".pdf")) throw new Error("unsupported");
+  if (name.endsWith(".pdf")) return (await import("./importPdf")).parsePdf(await file.arrayBuffer());
+  if (name.endsWith(".xls")) throw new Error("unsupported");
   return parseDelimited(await file.text());
 }
 

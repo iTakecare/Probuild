@@ -117,7 +117,8 @@ function LibraryItems() {
         .map((r) => ({ code: r.ref, label: r.label, unit: r.unit || "pce", base_price: r.unit_price ?? 0, category: r.lot, spec_description: r.description }));
       setIncoming({ fileName: file.name, rows });
     } catch (e) {
-      setError(new Error(t(e instanceof Error && e.message === "unsupported" ? "devis.import.errors.unsupported" : e instanceof Error && e.message === "header" ? "devis.library.importNoHeader" : "devis.import.errors.unreadable")));
+      const code = e instanceof Error ? e.message : "";
+      setError(new Error(code === "unsupported" ? t("devis.import.errors.unsupported") : code === "scanned" ? t("devis.import.errors.scanned") : code === "header" ? t("devis.library.importNoHeader") : t("devis.import.errors.unreadable")));
     }
   };
 
@@ -135,7 +136,7 @@ function LibraryItems() {
         </div>
         {canEditCosts && (
           <>
-            <input ref={fileInput} type="file" accept=".xlsx,.xlsm,.csv,.txt,.tsv" className="hidden" onChange={(e) => void onFile(e.target.files?.[0]).then(() => (e.target.value = ""))} />
+            <input ref={fileInput} type="file" accept=".xlsx,.xlsm,.csv,.txt,.tsv,.pdf" className="hidden" onChange={(e) => void onFile(e.target.files?.[0]).then(() => (e.target.value = ""))} />
             <button type="button" className="btn-outline" onClick={() => fileInput.current?.click()}>
               <Upload className="h-4 w-4" />
               {t("devis.library.importFile")}
