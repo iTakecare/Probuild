@@ -55,6 +55,7 @@ export interface Invoice {
   controlled_by: Id | null;
   controlled_at: string | null;
   sent_at: string | null;
+  peppol_status: "none" | "queued" | "sent" | "delivered" | "failed";
   exported_at: string | null;
   notes: string;
   reminder_count: number;
@@ -122,6 +123,8 @@ export interface SupplierInvoice {
   approved_at: string | null;
   paid_at: string | null;
   file_path: string | null;
+  ubl_path: string | null;
+  exported_at: string | null;
   notes: string;
   created_at: string;
 }
@@ -194,5 +197,22 @@ export interface AuditRow {
   action: string;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
+  created_at: string;
+}
+export interface FinanceSettingsRow {
+  org_id: Id;
+  accounting: Record<string, unknown>;
+  peppol: Record<string, unknown>;
+  updated_at: string;
+}
+export interface AccountingExport {
+  id: Id;
+  org_id: Id;
+  format: "summary_csv" | "entries_csv" | "winbooks" | "winauditor_ubl";
+  period_from: string;
+  period_to: string;
+  sales_count: number;
+  purchases_count: number;
+  created_by: Id | null;
   created_at: string;
 }

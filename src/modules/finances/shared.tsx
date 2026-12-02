@@ -26,8 +26,8 @@ export function useAct() {
   return { busy, error, act, clear: () => setError(null) };
 }
 
-export function download(name: string, content: string, mime: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+export function download(name: string, content: string | Uint8Array, mime: string) {
+  const url = URL.createObjectURL(new Blob([content as BlobPart], { type: mime }));
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

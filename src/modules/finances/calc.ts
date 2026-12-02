@@ -1,7 +1,7 @@
 /**
  * Calculs du module Finances : fonctions pures, sans import, essayées par calc.test.mjs (node --test).
  * La base refait les mêmes calculs (totaux, numéro, communication structurée) : ce fichier sert l'écran,
- * les aperçus avant enregistrement, le PDF, l'export comptable et le fichier UBL.
+ * les aperçus avant enregistrement, le PDF et l'export comptable. Le fichier UBL est dans ubl.ts.
  */
 
 /** Arrondi au centime, demi vers l'extérieur (comme round() de PostgreSQL). */
@@ -264,7 +264,7 @@ export function toCsv(rows: Cell[][]): string {
   return "﻿" + rows.map((r) => r.map(cell).join(";")).join("\r\n") + "\r\n";
 }
 
-// ----- UBL (Peppol BIS Billing 3.0) -----
+// ----- Parties et lignes d'un document (facture imprimable ; le fichier UBL est dans ubl.ts) -----
 export interface Party {
   name: string;
   vat: string;
@@ -284,79 +284,7 @@ export interface UblLine {
   unit_price: number | string;
   vat_rate: number | string;
 }
-export interface UblInvoice {
-  number: string;
-  kind: string;
-  issue_date: string;
-  due_date: string | null;
-  reverse_charge: boolean;
-  structured_communication: string | null;
-  legal_mentions: string;
-  project_ref: string;
-  credited_number?: string | null;
-}
 const x = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const digits = (s: string) => s.replace(/\D/g, "");
-const amt = (n: number) => n.toFixed(2);
-/** Numéro de TVA au format attendu (BE0123456789). */
-const vatId = (vat: string, country: string) => {
-  const v = vat.replace(/[\s.]/g, "").toUpperCase();
-  return /^[A-Z]{2}/.test(v) ? v : `${country.toUpperCase()}${v}`;
-};
-
-function ublParty(tag: string, p: Party, scheme: string): string {
-  const id = p.peppol_id ? p.peppol_id.replace(/^\d{4}:/, "") : digits(p.vat);
-  const sch = p.peppol_id && /^\d{4}:/.test(p.peppol_id) ? p.peppol_id.slice(0, 4) : scheme;
-  return [
-    `<cac:${tag}><cac:Party>`,
-    id ? `<cbc:EndpointID schemeID="${x(sch)}">${x(id)}</cbc:EndpointID>` : "",
-    `<cac:PartyName><cbc:Name>${x(p.name)}</cbc:Name></cac:PartyName>`,
-    `<cac:PostalAddress><cbc:StreetName>${x(p.address)}</cbc:StreetName><cbc:CityName>${x(p.city)}</cbc:CityName><cbc:PostalZone>${x(p.postal_code)}</cbc:PostalZone><cac:Country><cbc:IdentificationCode>${x(p.country || "BE")}</cbc:IdentificationCode></cac:Country></cac:PostalAddress>`,
-    p.vat ? `<cac:PartyTaxScheme><cbc:CompanyID>${x(vatId(p.vat, p.country || "BE"))}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : "",
-    `<cac:PartyLegalEntity><cbc:RegistrationName>${x(p.name)}</cbc:RegistrationName>${p.vat ? `<cbc:CompanyID>${x(digits(p.vat))}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>`,
-    p.email ? `<cac:Contact><cbc:ElectronicMail>${x(p.email)}</cbc:ElectronicMail></cac:Contact>` : "",
-    `</cac:Party></cac:${tag}>`,
-  ].join("");
-}
-
-/** Facture ou note de crédit au format UBL 2.1 (Peppol BIS Billing 3.0). Le fichier se télécharge : rien n'est transmis. */
-export function invoiceUbl(inv: UblInvoice, lines: UblLine[], seller: Party, buyer: Party, scheme = "0208"): string {
-  const credit = inv.kind === "credit_note";
-  const sign = credit ? -1 : 1;
-  const root = credit ? "CreditNote" : "Invoice";
-  const tot = invoiceTotals(lines, inv.reverse_charge);
-  const cat = (rate: number) => (inv.reverse_charge ? "AE" : rate === 0 ? "Z" : "S");
-  const taxCat = (rate: number) =>
-    `<cbc:ID>${cat(rate)}</cbc:ID><cbc:Percent>${inv.reverse_charge ? "0" : rate}</cbc:Percent>${inv.reverse_charge ? `<cbc:TaxExemptionReasonCode>VATEX-EU-AE</cbc:TaxExemptionReasonCode><cbc:TaxExemptionReason>${x(inv.legal_mentions || "Reverse charge")}</cbc:TaxExemptionReason>` : ""}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>`;
-  const head = [
-    `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<${root} xmlns="urn:oasis:names:specification:ubl:schema:xsd:${root}-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">`,
-    `<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>`,
-    `<cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>`,
-    `<cbc:ID>${x(inv.number)}</cbc:ID>`,
-    `<cbc:IssueDate>${x(inv.issue_date)}</cbc:IssueDate>`,
-    !credit && inv.due_date ? `<cbc:DueDate>${x(inv.due_date)}</cbc:DueDate>` : "",
-    credit ? `<cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode>` : `<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>`,
-    inv.legal_mentions ? `<cbc:Note>${x(inv.legal_mentions)}</cbc:Note>` : "",
-    `<cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>`,
-    `<cbc:BuyerReference>${x(inv.project_ref || inv.number)}</cbc:BuyerReference>`,
-    credit && inv.credited_number ? `<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>${x(inv.credited_number)}</cbc:ID></cac:InvoiceDocumentReference></cac:BillingReference>` : "",
-    ublParty("AccountingSupplierParty", seller, scheme),
-    ublParty("AccountingCustomerParty", buyer, scheme),
-    seller.iban
-      ? `<cac:PaymentMeans><cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>${inv.structured_communication ? `<cbc:PaymentID>${x(inv.structured_communication)}</cbc:PaymentID>` : ""}<cac:PayeeFinancialAccount><cbc:ID>${x(seller.iban.replace(/\s/g, ""))}</cbc:ID>${seller.bic ? `<cac:FinancialInstitutionBranch><cbc:ID>${x(seller.bic)}</cbc:ID></cac:FinancialInstitutionBranch>` : ""}</cac:PayeeFinancialAccount></cac:PaymentMeans>`
-      : "",
-    `<cac:TaxTotal><cbc:TaxAmount currencyID="EUR">${amt(sign * tot.vat)}</cbc:TaxAmount>`,
-    ...tot.groups.map((g) => `<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">${amt(sign * g.base)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">${amt(sign * g.vat)}</cbc:TaxAmount><cac:TaxCategory>${taxCat(g.rate)}</cac:TaxCategory></cac:TaxSubtotal>`),
-    `</cac:TaxTotal>`,
-    `<cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="EUR">${amt(sign * tot.excl)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="EUR">${amt(sign * tot.excl)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="EUR">${amt(sign * tot.incl)}</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="EUR">${amt(sign * tot.incl)}</cbc:PayableAmount></cac:LegalMonetaryTotal>`,
-  ];
-  const body = lines.map((l, i) => {
-    const q = sign * num(l.quantity);
-    return `<cac:${root}Line><cbc:ID>${i + 1}</cbc:ID><cbc:${credit ? "Credited" : "Invoiced"}Quantity unitCode="C62">${q}</cbc:${credit ? "Credited" : "Invoiced"}Quantity><cbc:LineExtensionAmount currencyID="EUR">${amt(sign * lineAmount(l))}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${x(l.label)}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>${cat(num(l.vat_rate))}</cbc:ID><cbc:Percent>${inv.reverse_charge ? "0" : num(l.vat_rate)}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount currencyID="EUR">${num(l.unit_price)}</cbc:PriceAmount></cac:Price></cac:${root}Line>`;
-  });
-  return [...head, ...body, `</${root}>`].filter(Boolean).join("\n");
-}
 
 // ----- Document imprimable (PDF par l'impression du navigateur) -----
 export interface PrintLabels {

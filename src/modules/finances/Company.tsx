@@ -1,17 +1,16 @@
-/** Finances de l'entreprise : marges par chantier, trésorerie prévisionnelle à 90 jours, échéancier, export comptable. */
+/** Finances de l'entreprise : marges par chantier, trésorerie prévisionnelle à 90 jours, échéancier ; onglet Comptabilité et Peppol. */
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
-import { Download } from "lucide-react";
-import { Badge, Card, EmptyState, ErrorNote, PageHeader, Spinner, Stat } from "@/components/ui";
+import { Link, useSearchParams } from "react-router-dom";
+import { Badge, Card, EmptyState, ErrorNote, PageHeader, Spinner, Stat, TabBar, tabClass } from "@/components/ui";
 import { fmtDate, fmtEur, fmtPct, todayIso } from "@/lib/format";
 import { t } from "@/i18n";
 import { useCurrentOrg, useOrg } from "@/app/org";
 import { usePartners, useProjects } from "@/app/api";
 import { cashForecast, daysLate, financialAlerts, margins, num, round2 } from "./calc";
 import { useOrgFinancials, useOrgInvoices, useOrgSupplierInvoices } from "./api";
-import { accountingCsv } from "./exports";
+import { Compta } from "./Compta";
 import { alertText } from "./Overview";
-import { Money, TableWrap, Td, Th, download } from "./shared";
+import { Money, TableWrap, Td, Th } from "./shared";
 
 export function CompanyFinances() {
   const org = useCurrentOrg();
@@ -22,6 +21,9 @@ export function CompanyFinances() {
   const supplier = useOrgSupplierInvoices(org.id);
   const partners = usePartners(org.id);
   const today = todayIso();
+  const [params, setParams] = useSearchParams();
+  // La comptabilité (exports, réglages, Peppol) est réservée à qui voit la facturation ; lien direct par ?vue=compta.
+  const accounting = canSeeInvoicing && params.get("vue") === "compta";
 
   const receivables = useMemo(() => (invoices.data ?? []).filter((i) => i.status === "sent" || i.status === "partially_paid").map((i) => ({ ...i, rest: round2(num(i.total_incl) - num(i.paid_amount)) })), [invoices.data]);
   const payables = useMemo(() => (supplier.data ?? []).filter((s) => ["received", "to_attribute", "checked", "approved"].includes(s.status)).map((s) => ({ ...s, rest: round2(num(s.total_incl) - num(s.paid_amount)) })), [supplier.data]);
@@ -53,15 +55,21 @@ export function CompanyFinances() {
 
   return (
     <div>
-      <PageHeader
-        title={t("finances.title")}
-        subtitle={t("finances.company.subtitle")}
-        actions={
-          <button type="button" className="btn-outline" onClick={() => download(`export-comptable-${today}.csv`, accountingCsv(invoices.data ?? [], supplier.data ?? [], partners.data ?? [], projects.data ?? []), "text/csv;charset=utf-8")}>
-            <Download className="h-4 w-4" /> {t("finances.company.export")}
+      <PageHeader title={t("finances.title")} subtitle={t("finances.company.subtitle")} />
+      {canSeeInvoicing && (
+        <TabBar>
+          <button type="button" className={tabClass(!accounting)} onClick={() => setParams({}, { replace: true })}>
+            {t("finances.company.tabOverview")}
           </button>
-        }
-      />
+          <button type="button" className={tabClass(accounting)} onClick={() => setParams({ vue: "compta" }, { replace: true })}>
+            {t("finances.company.tabAccounting")}
+          </button>
+        </TabBar>
+      )}
+      {accounting ? (
+        <Compta />
+      ) : (
+        <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("finances.overview.sale")} value={fmtEur(sale, 0)} hint={t("finances.company.projects", { n: rows.length })} />
         <Stat label={t("finances.overview.plannedMargin")} value={fmtEur(sum((r) => r.m.plannedMargin), 0)} hint={fmtPct(sale ? (sum((r) => r.m.plannedMargin) / sale) * 100 : null)} />
@@ -209,6 +217,8 @@ export function CompanyFinances() {
           )}
         </Card>
       </div>
+        </>
+      )}
     </div>
   );
 }
