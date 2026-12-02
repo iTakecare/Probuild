@@ -17,6 +17,12 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+/** Libellé du journal : la traduction si elle existe, sinon le terme technique sans tirets bas. */
+const label = (key: string, raw: string | null) => {
+  const text = t(key);
+  return text === key ? (raw ?? "").replace(/_/g, " ") : text;
+};
+
 export function ProjectOverview({ project }: { project: Project }) {
   const { canEdit, canSeeCosts } = useOrg();
   const [editing, setEditing] = useState(false);
@@ -150,7 +156,7 @@ export function ProjectOverview({ project }: { project: Project }) {
             {(audit.data ?? []).map((a) => (
               <li key={a.id} className="flex justify-between gap-3">
                 <span>
-                  {t(`projects.actions.${a.action}`)} · <span className="text-muted">{a.target_type}</span>
+                  {label(`projects.actions.${a.action}`, a.action)} · <span className="text-muted">{label(`projects.targets.${a.target_type}`, a.target_type)}</span>
                 </span>
                 <span className="shrink-0 text-xs text-muted">{fmtDateTime(a.created_at)}</span>
               </li>

@@ -211,7 +211,21 @@ export const fr: Dict = {
       unitPrice: "Prix unitaire",
       amount: "Montant",
     },
-    actions: { insert: "Création", update: "Modification", delete: "Suppression" },
+    actions: {
+      insert: "Création", update: "Modification", delete: "Suppression",
+      invoice_issued: "Facture émise", invoice_credited: "Note de crédit", invoice_reminder: "Relance de facture",
+      invitation_accepted: "Invitation acceptée", clauses_accepted: "Clauses acceptées", schedule_confirmation: "Confirmation de venue",
+      finish_chosen: "Choix de finition",
+    },
+    targets: {
+      change_orders: "avenant", finish_choice: "choix de finition", finish_choices: "choix de finition", handover_items: "dossier de fin de chantier",
+      invoices: "facture", items: "poste", lots: "lot", org_invitation: "invitation", org_invitations: "invitation", payments: "paiement",
+      plan_annotations: "point sur plan", plan_versions: "version de plan", progress_statements: "état d'avancement",
+      project_member: "intervenant", project_members: "intervenant", projects: "chantier", purchase_orders: "bon de commande", quotes: "devis",
+      receptions: "réception", reserves: "réserve", schedule_changes: "glissement de planning", schedule_tasks: "tâche du planning", schedule_task: "tâche du planning",
+      supplier_invoices: "facture reçue", tender_invitations: "consultation", tender_invitation: "consultation", tender_offers: "offre", tenders: "appel d'offres",
+      validation_requests: "demande de validation", validation_responses: "réponse à une validation", invoice: "facture",
+    },
   },
   team: {
     title: "Intervenants du chantier",
