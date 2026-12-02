@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { supabase } from "@/lib/supabase";
 import { run } from "@/lib/db";
 import type { DraftLine } from "./calc";
-import type { AuditRow, ChangeOrder, Invoice, InvoiceLine, LotFinancials, Payment, ProgressLine, ProgressStatement, ProjectFinancials, PurchaseOrder, SupplierInvoice } from "./types";
+import type { PeppolTransmission } from "./peppol";
+import type { AccountingExport, AuditRow, ChangeOrder, FinanceSettingsRow, Invoice, InvoiceLine, LotFinancials, Payment, ProgressLine, ProgressStatement, ProjectFinancials, PurchaseOrder, SupplierInvoice } from "./types";
 
-const TABLES = new Set(["project_financials", "project_lot_financials", "change_orders", "invoices", "invoice_lines", "payments", "supplier_invoices", "purchase_orders", "audit_log", "project", "projects"]);
+const TABLES = new Set(["project_financials", "project_lot_financials", "change_orders", "invoices", "invoice_lines", "payments", "supplier_invoices", "purchase_orders", "audit_log", "project", "projects", "peppol_transmissions", "accounting_exports", "finance_settings"]);
 /** Une écriture financière touche plusieurs vues : on rafraîchit tout ce qui en dépend. */
 export const refreshFinances = (qc: QueryClient) => qc.invalidateQueries({ predicate: (q) => TABLES.has(String(q.queryKey[0])) });
 
@@ -111,3 +112,24 @@ export const useApproveSupplierInvoice = () =>
   useWrite(({ id, decision }: { id: string; decision: "approve" | "dispute" | "cancel" }) => run<SupplierInvoice>(supabase.rpc("finances_approve_supplier_invoice", { p_invoice: id, p_decision: decision })));
 export const usePurchaseOrders = (projectId: string) =>
   useQuery({ queryKey: ["purchase_orders", projectId], queryFn: () => run<PurchaseOrder[]>(supabase.from("purchase_orders").select("id, project_id, lot_id, partner_id, change_order_id, kind, number, title, amount, status").eq("project_id", projectId).order("created_at")) });
+
+// ----- Réglages comptables et Peppol de l'entreprise -----
+export const useFinanceSettings = (orgId: string, enabled = true) =>
+  useQuery({ queryKey: ["finance_settings", orgId], enabled, queryFn: () => run<FinanceSettingsRow | null>(supabase.from("finance_settings").select("org_id, accounting, peppol, updated_at").eq("org_id", orgId).maybeSingle()) });
+export const useSaveFinanceSettings = () =>
+  useWrite((row: { org_id: string; accounting: Record<string, unknown>; peppol: Record<string, unknown> }) => run(supabase.from("finance_settings").upsert(row, { onConflict: "org_id" }).select("org_id").single()));
+
+// ----- Peppol : file des factures prêtes à transmettre (le fichier UBL reste en base, il n'est pas relu ici) -----
+const TRANSMISSION = "id, org_id, direction, invoice_id, supplier_invoice_id, counterpart_id, status, document_number, provider, provider_ref, error, sent_at, created_at, updated_at";
+export const usePeppolTransmissions = (orgId: string, enabled = true) =>
+  useQuery({ queryKey: ["peppol_transmissions", orgId], enabled, queryFn: () => run<PeppolTransmission[]>(supabase.from("peppol_transmissions").select(TRANSMISSION).eq("org_id", orgId).order("created_at", { ascending: false }).limit(500)) });
+export const useQueuePeppol = () => useWrite(({ invoice, ubl, counterpart }: { invoice: string; ubl: string; counterpart: string }) => run<PeppolTransmission>(supabase.rpc("finances_queue_peppol", { p_invoice: invoice, p_ubl: ubl, p_counterpart: counterpart })));
+export const useUnqueuePeppol = () => useWrite((id: string) => run(supabase.rpc("finances_unqueue_peppol", { p_transmission: id })));
+
+// ----- Trace des exports comptables -----
+export const useAccountingExports = (orgId: string, enabled = true) =>
+  useQuery({ queryKey: ["accounting_exports", orgId], enabled, queryFn: () => run<AccountingExport[]>(supabase.from("accounting_exports").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(8)) });
+export const useLogExport = () =>
+  useWrite(({ org, format, from, to, invoices, supplierInvoices }: { org: string; format: AccountingExport["format"]; from: string; to: string; invoices: string[]; supplierInvoices: string[] }) =>
+    run<AccountingExport>(supabase.rpc("finances_log_export", { p_org: org, p_format: format, p_from: from, p_to: to, p_invoices: invoices, p_supplier_invoices: supplierInvoices })),
+  );

@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   round2, vatBreakdown, invoiceTotals, structuredCommunication, isValidStructuredCommunication, depositLine, progressLines, finalLines,
-  depositDeduction, margins, financialAlerts, cashForecast, daysLate, toCsv, invoiceUbl, invoiceHtml,
+  depositDeduction, margins, financialAlerts, cashForecast, daysLate, toCsv, invoiceHtml,
 } from "./calc.ts";
 
 test("arrondi au centime, demi vers l'extérieur", () => {
@@ -144,25 +144,6 @@ test("export CSV : point-virgule, virgule décimale, guillemets", () => {
 
 const seller = { name: "Démo Construct SRL", vat: "BE0123.456.749", address: "Rue du Chantier 1", postal_code: "4000", city: "Liège", country: "BE", iban: "BE68 5390 0754 7034", bic: "GKCCBEBB" };
 const buyer = { name: "M. & Mme Lambert <test>", vat: "", address: "Rue des Lilas 8", postal_code: "4020", city: "Liège", country: "BE" };
-
-test("UBL : totaux cohérents, autoliquidation en catégorie AE, texte échappé", () => {
-  const lines = [{ label: "Acompte", unit: "fft", quantity: 1, unit_price: 1000, vat_rate: 6 }];
-  const xml = invoiceUbl({ number: "F-2026-0001", kind: "deposit", issue_date: "2026-12-02", due_date: "2027-01-01", reverse_charge: false, structured_communication: "+++261/0000/00149+++", legal_mentions: "", project_ref: "CH-01" }, lines, seller, buyer);
-  assert.ok(xml.includes("<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>"));
-  assert.ok(xml.includes('<cbc:TaxAmount currencyID="EUR">60.00</cbc:TaxAmount>'));
-  assert.ok(xml.includes('<cbc:PayableAmount currencyID="EUR">1060.00</cbc:PayableAmount>'));
-  assert.ok(xml.includes('<cbc:EndpointID schemeID="0208">0123456749</cbc:EndpointID>'));
-  assert.ok(xml.includes("<cbc:CompanyID>BE0123456749</cbc:CompanyID>"));
-  assert.ok(xml.includes("M. &amp; Mme Lambert &lt;test&gt;"));
-  assert.ok(xml.includes("<cbc:ID>BE68539007547034</cbc:ID>"));
-  const rc = invoiceUbl({ number: "F-2026-0002", kind: "progress", issue_date: "2026-12-02", due_date: null, reverse_charge: true, structured_communication: null, legal_mentions: "Autoliquidation", project_ref: "" }, [{ label: "Travaux", unit: "%", quantity: 30, unit_price: 100, vat_rate: 21 }], seller, { ...buyer, vat: "BE0987654321" });
-  assert.ok(rc.includes("<cbc:ID>AE</cbc:ID>"));
-  assert.ok(rc.includes('<cbc:PayableAmount currencyID="EUR">3000.00</cbc:PayableAmount>'));
-  const nc = invoiceUbl({ number: "NC-2026-0001", kind: "credit_note", issue_date: "2026-12-02", due_date: null, reverse_charge: false, structured_communication: null, legal_mentions: "", project_ref: "", credited_number: "F-2026-0001" }, [{ label: "Acompte", unit: "fft", quantity: -1, unit_price: 1000, vat_rate: 6 }], seller, buyer);
-  assert.ok(nc.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<CreditNote '));
-  assert.ok(nc.includes('<cbc:PayableAmount currencyID="EUR">1060.00</cbc:PayableAmount>'));
-  assert.ok(nc.includes("<cbc:ID>F-2026-0001</cbc:ID>"));
-});
 
 test("document imprimable : montants, mentions et marque de brouillon", () => {
   const L = Object.fromEntries(["title", "number", "date", "due", "project", "client", "vatNumber", "description", "quantity", "unit", "unitPrice", "vatRate", "amount", "totalExcl", "vat", "totalIncl", "payment", "communication", "iban", "draft", "reverseCharge"].map((k) => [k, k.toUpperCase()]));

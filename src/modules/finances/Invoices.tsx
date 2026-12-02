@@ -1,6 +1,6 @@
 /** Facturation client d'un chantier (§ 8.3) : acompte, situations, facture finale, contrôle, émission, paiements, relances. */
 import { useMemo, useState } from "react";
-import { Download, FileText, Plus, Trash2 } from "lucide-react";
+import { Download, FileText, Plus, Send, Trash2 } from "lucide-react";
 import { Badge, Card, EmptyState, ErrorNote, Field, Modal, Spinner, type Tone } from "@/components/ui";
 import { fmtDate, fmtEur, todayIso } from "@/lib/format";
 import { t } from "@/i18n";
@@ -10,19 +10,22 @@ import type { Project } from "@/domain/types";
 import { daysLate, depositLine, finalLines, invoiceTotals, lineAmount, num, progressLines, round2, type BillableItem, type DraftLine } from "./calc";
 import {
   useAddPayment, useChangeOrders, useCreateInvoice, useCreditInvoice, useDeleteInvoice, useDeletePayment, useInvoices, useIssueInvoice, useLogReminder, usePayments,
-  useProjectFinancials, useProjectInvoiceLines, useReplaceLines, useSaveInvoice, useStatementLines, useStatements,
+  useFinanceSettings, usePeppolTransmissions, useProjectFinancials, useProjectInvoiceLines, useQueuePeppol, useReplaceLines, useSaveInvoice, useStatementLines, useStatements, useUnqueuePeppol,
 } from "./api";
 import type { Invoice, InvoiceKind, InvoiceLine, InvoiceStatus } from "./types";
-import { invoicePrintable, invoiceUblFile, reminderText } from "./exports";
+import { invoicePrintable, reminderText, ublCheck, ublFile, ublParts } from "./exports";
+import { peppolSettings, peppolState, type PeppolState } from "./peppol";
+import { endpointText, peppolEndpoint, ublBlocked, ublFileName } from "./ubl";
 import { Money, TableWrap, Td, Th, download, numInput, openPrintable, useAct } from "./shared";
 
 const TONE: Record<InvoiceStatus, Tone> = { draft: "neutral", controlled: "info", sent: "accent", partially_paid: "warn", paid: "ok", cancelled: "neutral" };
 const ISSUED: InvoiceStatus[] = ["sent", "partially_paid", "paid"];
+const PEPPOL_TONE: Record<Exclude<PeppolState, "none">, Tone> = { ready: "info", sent: "accent", delivered: "ok", failed: "bad" };
 const toDraft = (l: InvoiceLine): DraftLine => ({ item_id: l.item_id, lot_id: l.lot_id, change_order_id: l.change_order_id, deducts_invoice_id: l.deducts_invoice_id, label: l.label, unit: l.unit, quantity: num(l.quantity), unit_price: num(l.unit_price), progress_pct: l.progress_pct === null ? null : num(l.progress_pct), vat_rate: num(l.vat_rate), position: l.position });
 const freeLine = (vat: number, position: number): DraftLine => ({ item_id: null, lot_id: null, change_order_id: null, deducts_invoice_id: null, label: "", unit: "pce", quantity: 1, unit_price: 0, progress_pct: null, vat_rate: vat, position });
 
 export function Invoices({ project }: { project: Project }) {
-  const { isAdmin } = useOrg();
+  const { isAdmin, canSeeInvoicing } = useOrg();
   const org = useCurrentOrg();
   const invoices = useInvoices(project.id);
   const allLines = useProjectInvoiceLines(project.id);
@@ -41,6 +44,10 @@ export function Invoices({ project }: { project: Project }) {
   const remind = useLogReminder();
   const addPayment = useAddPayment();
   const delPayment = useDeletePayment();
+  const settings = useFinanceSettings(project.org_id, canSeeInvoicing);
+  const transmissions = usePeppolTransmissions(project.org_id, canSeeInvoicing);
+  const queue = useQueuePeppol();
+  const unqueue = useUnqueuePeppol();
   const { busy, error, act, clear } = useAct();
 
   const [creating, setCreating] = useState<{ kind: InvoiceKind; pct: string; source: string } | null>(null);
@@ -48,6 +55,7 @@ export function Invoices({ project }: { project: Project }) {
   const [paying, setPaying] = useState<{ invoice: Invoice; date: string; amount: string; method: string; reference: string } | null>(null);
   const [reminding, setReminding] = useState<Invoice | null>(null);
   const [copied, setCopied] = useState(false);
+  const [einvoice, setEinvoice] = useState<Invoice | null>(null);
   const stLines = useStatementLines(creating && creating.source !== "items" ? creating.source : null);
 
   const vat = num(project.default_vat_rate) || 21;
@@ -105,7 +113,14 @@ export function Invoices({ project }: { project: Project }) {
   const today = todayIso();
 
   const print = (inv: Invoice) => openPrintable(invoicePrintable(inv, linesOf(inv.id), org, client(inv), project));
-  const ubl = (inv: Invoice) => download(`${inv.number}.xml`, invoiceUblFile(inv, linesOf(inv.id), org, client(inv), project, rows.find((r) => r.id === inv.credits_invoice_id)?.number ?? null), "application/xml");
+  // Facture électronique : contrôle d'abord, fichier ensuite. « Prête à transmettre » ne veut jamais dire « transmise ».
+  const peppol = peppolSettings(settings.data?.peppol);
+  const partsOf = (inv: Invoice) => ublParts(inv, linesOf(inv.id), org, client(inv), project, rows.find((r) => r.id === inv.credits_invoice_id)?.number ?? null, peppol.participant_id);
+  const stateOf = (inv: Invoice) => peppolState(transmissions.data ?? [], inv.id);
+  const eParts = einvoice ? partsOf(einvoice) : null;
+  const eIssues = eParts ? ublCheck(eParts) : [];
+  const eState = einvoice ? stateOf(einvoice) : "none";
+  const eRow = einvoice ? (transmissions.data ?? []).find((r) => r.invoice_id === einvoice.id && r.direction === "out") : undefined;
   const reminder = reminding ? reminderText(reminding, org, client(reminding)) : null;
   const editTotals = editing ? invoiceTotals(editing.lines, editing.reverse) : null;
   const setLine = (i: number, patch: Partial<DraftLine>) => editing && setEditing({ ...editing, lines: editing.lines.map((l, k) => (k === i ? { ...l, ...patch } : l)) });
@@ -118,7 +133,7 @@ export function Invoices({ project }: { project: Project }) {
           <Plus className="h-4 w-4" /> {t("finances.inv.new")}
         </button>
       </div>
-      {error != null && !creating && !editing && !paying && !reminding && <ErrorNote error={error} />}
+      {error != null && !creating && !editing && !paying && !reminding && !einvoice && <ErrorNote error={error} />}
       {rows.length === 0 ? (
         <EmptyState title={t("finances.inv.empty")} body={t("finances.inv.emptyBody")} icon={<FileText className="h-6 w-6" />} />
       ) : (
@@ -136,6 +151,7 @@ export function Invoices({ project }: { project: Project }) {
                     <Badge tone={TONE[inv.status]}>{t(`finances.invStatus.${inv.status}`)}</Badge>
                     {late > 0 && <Badge tone="bad">{t("finances.inv.late", { n: late })}</Badge>}
                     {inv.reverse_charge && <Badge tone="info">{t("finances.inv.reverseCharge")}</Badge>}
+                    {stateOf(inv) !== "none" && <Badge tone={PEPPOL_TONE[stateOf(inv) as Exclude<PeppolState, "none">]}>{t(`finances.peppol.state.${stateOf(inv)}`)}</Badge>}
                   </div>
                   <p className="mt-1 text-xs text-muted">
                     {client(inv)?.name ?? t("finances.inv.noClient")}
@@ -210,8 +226,8 @@ export function Invoices({ project }: { project: Project }) {
                   <FileText className="h-4 w-4" /> {inv.number ? t("finances.inv.pdf") : t("finances.inv.preview")}
                 </button>
                 {inv.number && (
-                  <button type="button" className="btn-outline" onClick={() => ubl(inv)}>
-                    <Download className="h-4 w-4" /> {t("finances.inv.ubl")}
+                  <button type="button" className="btn-outline" onClick={() => (clear(), setEinvoice(inv))}>
+                    <Send className="h-4 w-4" /> {t("finances.inv.ubl")}
                   </button>
                 )}
                 {ISSUED.includes(inv.status) && inv.kind !== "credit_note" && num(inv.paid_amount) === 0 && (
@@ -521,6 +537,70 @@ export function Invoices({ project }: { project: Project }) {
             <Field label={t("finances.reminder.body")}>
               <textarea className="input h-64 py-2" readOnly value={reminder.body} />
             </Field>
+            {error != null && <ErrorNote error={error} />}
+          </div>
+        )}
+      </Modal>
+      {/* Facture électronique (UBL, Peppol) */}
+      <Modal
+        open={!!einvoice}
+        onClose={() => setEinvoice(null)}
+        title={t("finances.ubl.title", { n: einvoice?.number ?? "" })}
+        wide
+        footer={
+          <>
+            <button type="button" className="btn-ghost" onClick={() => setEinvoice(null)}>
+              {t("common.close")}
+            </button>
+            {eRow && (eState === "ready" || eState === "failed") && (
+              <button type="button" className="btn-ghost text-bad" disabled={busy} onClick={() => act(() => unqueue.mutateAsync(eRow.id))}>
+                {t("finances.peppol.withdraw")}
+              </button>
+            )}
+            <button type="button" className="btn-outline" disabled={!eParts || ublBlocked(eIssues)} onClick={() => eParts && einvoice && download(ublFileName(einvoice.number), ublFile(eParts), "application/xml")}>
+              <Download className="h-4 w-4" /> {t("finances.ubl.download")}
+            </button>
+            {(eState === "none" || eState === "failed") && (
+              <button
+                type="button"
+                className="btn-accent"
+                disabled={busy || !eParts || !einvoice || ublBlocked(eIssues) || !(ISSUED.includes(einvoice.status) || einvoice.status === "cancelled")}
+                onClick={() => eParts && einvoice && act(() => queue.mutateAsync({ invoice: einvoice.id, ubl: ublFile(eParts), counterpart: endpointText(peppolEndpoint(eParts.buyer)) }))}
+              >
+                <Send className="h-4 w-4" /> {t("finances.peppol.prepare")}
+              </button>
+            )}
+          </>
+        }
+      >
+        {einvoice && eParts && (
+          <div className="space-y-3 text-sm">
+            <p className="text-muted">{t("finances.ubl.intro")}</p>
+            {eIssues.length === 0 ? (
+              <p className="rounded-xl bg-ok/15 px-3 py-2 text-ok">{t("finances.ubl.ok")}</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {eIssues.map((i) => (
+                  <li key={i.code} className={i.level === "error" ? "rounded-xl bg-bad/10 px-3 py-2 text-bad" : "rounded-xl bg-warn/15 px-3 py-2 text-warn"}>
+                    <strong>{i.level === "error" ? t("finances.ubl.missing") : t("finances.ubl.advice")}</strong> {t(`finances.ubl.issue.${i.code}`, { detail: i.detail ?? "" })}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-muted">{t("finances.ubl.sellerId")}</dt>
+                <dd className="num">{endpointText(peppolEndpoint(eParts.seller)) || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{t("finances.ubl.buyerId")}</dt>
+                <dd className="num">{endpointText(peppolEndpoint(eParts.buyer)) || "—"}</dd>
+              </div>
+            </dl>
+            <p className={eState === "none" ? "text-muted" : "font-medium"}>
+              {t(`finances.peppol.explain.${eState}`, { date: fmtDate(eRow?.sent_at ?? eRow?.created_at ?? null), error: eRow?.error ?? "" })}
+            </p>
+            <p className="text-xs text-faint">{peppol.provider === "none" ? t("finances.peppol.noProvider") : t("finances.peppol.providerSet", { name: peppol.provider === "other" ? peppol.provider_name || t("finances.peppol.provider.other") : t(`finances.peppol.provider.${peppol.provider}`) })}</p>
             {error != null && <ErrorNote error={error} />}
           </div>
         )}
