@@ -40,7 +40,7 @@ export function ValidationsPanel({ project }: { project: Project }) {
 
   const memberOf = useMemo(() => new Map((members.data ?? []).map((m) => [m.id, m])), [members.data]);
   const responsesOf = (id: string) => (responses.data ?? []).filter((r) => r.request_id === id);
-  const optionLabel = (r: ValidationRequest, key: string | null) => (key ? (r.options.find((o) => o.key === key)?.label ?? key) : "");
+  const optionLabel = (r: ValidationRequest, key: string | null) => (key ? ((r.options ?? []).find((o) => o.key === key)?.label ?? key) : "");
 
   const submit = (e: FormEvent, publish: boolean) => {
     e.preventDefault();
@@ -74,6 +74,8 @@ export function ValidationsPanel({ project }: { project: Project }) {
           const rs = responsesOf(r.id);
           const roles = r.required_roles ?? [];
           const validators = (members.data ?? []).filter((m) => m.status !== "removed" && roles.includes(m.role));
+          // Une demande née d'un avenant ou d'un devis se modifie depuis son écran : ici on la suit et on remet les liens.
+          const own = !r.target_type;
           return (
             <Card key={r.id} padded={false}>
               <div className="px-5 py-4">
@@ -88,9 +90,9 @@ export function ValidationsPanel({ project }: { project: Project }) {
                   <Badge tone={validationTone(r.status)}>{t(`portail.validations.statuses.${r.status}`)}</Badge>
                 </div>
                 {r.description && <p className="mt-2 whitespace-pre-wrap text-sm">{r.description}</p>}
-                {r.options.length > 0 && (
+                {(r.options ?? []).length > 0 && (
                   <ul className="mt-3 space-y-1 text-sm">
-                    {r.options.map((o) => (
+                    {(r.options ?? []).map((o) => (
                       <li key={o.key} className={`flex flex-wrap items-baseline gap-x-3 rounded-lg px-2 py-1 ${r.chosen_option === o.key ? "bg-ok/10 font-medium" : "bg-surface-2"}`}>
                         <span>{o.label}</span>
                         {o.price_delta != null && <span className="num text-xs text-muted">{Number(o.price_delta) > 0 ? "+" : ""}{fmtEur(Number(o.price_delta))}</span>}
@@ -139,19 +141,20 @@ export function ValidationsPanel({ project }: { project: Project }) {
                         {t("portail.validations.linkFor", { name: m.display_name || t(`roles.project.${m.role}`) })}
                       </button>
                     ))}
-                  {(r.status === "refused" || r.status === "approved" || r.status === "pending") && (
+                  {!own && <span className="text-xs text-muted">{t("portail.validations.managedElsewhere")}</span>}
+                  {own && (r.status === "refused" || r.status === "approved" || r.status === "pending") && (
                     <button type="button" className="btn-outline h-8 px-3 text-xs" onClick={() => window.confirm(t("portail.validations.newVersionConfirm")) && save.mutate({ id: r.id, target_version: r.target_version + 1, status: "pending", chosen_option: null, closed_at: null })}>
                       <RefreshCcw className="h-3.5 w-3.5" />
                       {t("portail.validations.newVersion")}
                     </button>
                   )}
                   <div className="ml-auto flex gap-1">
-                    {(r.status === "draft" || r.status === "pending") && (
-                      <button type="button" className="btn-ghost h-8 w-8 px-0" onClick={() => setDraft({ id: r.id, kind: r.kind, title: r.title, description: r.description, options: r.options, required_roles: roles, due_date: r.due_date ?? "" })} aria-label={t("common.edit")} title={t("common.edit")}>
+                    {own && (r.status === "draft" || r.status === "pending") && (
+                      <button type="button" className="btn-ghost h-8 w-8 px-0" onClick={() => setDraft({ id: r.id, kind: r.kind, title: r.title, description: r.description, options: r.options ?? [], required_roles: roles, due_date: r.due_date ?? "" })} aria-label={t("common.edit")} title={t("common.edit")}>
                         <Pencil className="h-4 w-4" />
                       </button>
                     )}
-                    {r.status === "draft" ? (
+                    {!own ? null : r.status === "draft" ? (
                       <button type="button" className="btn-ghost h-8 w-8 px-0 text-bad" onClick={() => window.confirm(t("portail.validations.deleteConfirm")) && remove.mutate(r.id)} aria-label={t("common.delete")} title={t("common.delete")}>
                         <Trash2 className="h-4 w-4" />
                       </button>

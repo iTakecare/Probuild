@@ -44,7 +44,7 @@ export function AwardModal({ tender, column, partner, lotName, onClose }: { tend
           <button type="button" className="btn-ghost" onClick={onClose}>
             {t("common.cancel")}
           </button>
-          <button type="button" className="btn-accent" disabled={award.isPending || (needsAck && !aware)} onClick={confirm}>
+          <button type="button" className="btn-accent" disabled={award.isPending || docs.isLoading || (needsAck && !aware)} onClick={confirm}>
             {award.isPending ? t("common.saving") : t("consultations.award.confirm")}
           </button>
         </>
@@ -88,7 +88,7 @@ export function AwardModal({ tender, column, partner, lotName, onClose }: { tend
         <fieldset>
           <legend className="eyebrow mb-2">{t("consultations.award.documents")}</legend>
           <div className="divide-y divide-line/70 rounded-xl border border-line">
-            {DOCUMENT_KINDS.map((kind) => {
+            {DOCUMENT_KINDS.filter((k) => k !== "other").map((kind) => {
               const { state, doc } = stateOf(kind);
               return (
                 <div key={kind} className="px-3 py-2">

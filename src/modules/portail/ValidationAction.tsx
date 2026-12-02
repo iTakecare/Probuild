@@ -48,7 +48,7 @@ export function ValidationAction({ token, info: link }: TokenActionProps) {
   const mine = v.my_response;
   const open = v.status === "pending" && !mine;
   const signer = name ?? v.member_name;
-  const optionLabel = (key: string | null) => (key ? (v.options.find((o) => o.key === key)?.label ?? key) : "");
+  const optionLabel = (key: string | null) => (key ? ((v.options ?? []).find((o) => o.key === key)?.label ?? key) : "");
   const submit = (e: FormEvent) => {
     e.preventDefault();
     respond.mutate(refusing ? "refused" : "approved");
@@ -83,10 +83,10 @@ export function ValidationAction({ token, info: link }: TokenActionProps) {
 
       {open && (
         <form onSubmit={submit} className="mt-5 space-y-4">
-          {v.options.length > 0 && !refusing && (
+          {(v.options ?? []).length > 0 && !refusing && (
             <fieldset className="space-y-2">
               <legend className="mb-1.5 text-xs font-medium text-muted">{t("portail.validations.pickOption")}</legend>
-              {v.options.map((o) => (
+              {(v.options ?? []).map((o) => (
                 <label key={o.key} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${option === o.key ? "border-accent bg-accent/5" : "border-line"}`}>
                   <input type="radio" name="option" className="mt-1" checked={option === o.key} onChange={() => setOption(o.key)} required />
                   <span className="min-w-0 flex-1">

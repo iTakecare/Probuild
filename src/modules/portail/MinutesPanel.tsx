@@ -30,8 +30,8 @@ export function MinutesList({ minutes, footer }: { minutes: MeetingMinutes; foot
         <div>
           <div className="eyebrow mb-1.5">{t("portail.minutes.attendees")}</div>
           <ul className="space-y-1">
-            {minutes.attendees.length === 0 && <li className="text-muted">—</li>}
-            {minutes.attendees.map((a, i) => (
+            {(minutes.attendees ?? []).length === 0 && <li className="text-muted">—</li>}
+            {(minutes.attendees ?? []).map((a, i) => (
               <li key={i} className={a.present === false ? "text-muted line-through" : ""}>
                 {a.name}
                 {a.company && <span className="text-xs text-muted"> — {a.company}</span>}
@@ -42,8 +42,8 @@ export function MinutesList({ minutes, footer }: { minutes: MeetingMinutes; foot
         <div>
           <div className="eyebrow mb-1.5">{t("portail.minutes.decisions")}</div>
           <ul className="list-disc space-y-1 pl-4">
-            {minutes.decisions.length === 0 && <li className="list-none text-muted">—</li>}
-            {minutes.decisions.map((d, i) => (
+            {(minutes.decisions ?? []).length === 0 && <li className="list-none text-muted">—</li>}
+            {(minutes.decisions ?? []).map((d, i) => (
               <li key={i}>{d.text}</li>
             ))}
           </ul>
@@ -51,8 +51,8 @@ export function MinutesList({ minutes, footer }: { minutes: MeetingMinutes; foot
         <div>
           <div className="eyebrow mb-1.5">{t("portail.minutes.actions")}</div>
           <ul className="space-y-1.5">
-            {minutes.actions.length === 0 && <li className="text-muted">—</li>}
-            {minutes.actions.map((a, i) => (
+            {(minutes.actions ?? []).length === 0 && <li className="text-muted">—</li>}
+            {(minutes.actions ?? []).map((a, i) => (
               <li key={i}>
                 {a.text}
                 <span className="block text-xs text-muted">{[a.assignee_name ?? a.assignee, a.due_date ? t("portail.minutes.dueOn", { date: fmtDate(a.due_date) }) : ""].filter(Boolean).join(" · ")}</span>
@@ -117,7 +117,7 @@ export function MinutesPanel({ project }: { project: Project }) {
     e.preventDefault();
     if (draft) void persist(draft, false);
   };
-  const toDraft = (m: MeetingMinutes): Draft => ({ id: m.id, number: m.number, meeting_date: m.meeting_date, attendees: m.attendees, decisions: m.decisions.length ? m.decisions : [{ text: "" }], actions: m.actions.length ? m.actions : [{ text: "" }], status: m.status ?? "draft" });
+  const toDraft = (m: MeetingMinutes): Draft => ({ id: m.id, number: m.number, meeting_date: m.meeting_date, attendees: m.attendees ?? [], decisions: m.decisions?.length ? m.decisions : [{ text: "" }], actions: m.actions?.length ? m.actions : [{ text: "" }], status: m.status ?? "draft" });
 
   return (
     <div className="space-y-4">

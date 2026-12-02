@@ -1,16 +1,15 @@
 /** Onglet « Consultations » de la fiche chantier : appels d'offres, bons de commande, matrice des interfaces, documents exigés. */
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, Route, Routes } from "react-router-dom";
 import { AlarmClock, Plus, Send } from "lucide-react";
 import { t } from "@/i18n";
-import { useOrg } from "@/app/org";
+import { useCurrentOrg, useOrg } from "@/app/org";
 import { useLots, usePartners } from "@/app/api";
-import { useCurrentOrg } from "@/app/org";
 import type { ProjectTabProps } from "@/modules/types";
 import type { Project } from "@/domain/types";
 import { Badge, EmptyState, ErrorNote, Spinner } from "@/components/ui";
 import { fmtDateTime } from "@/lib/format";
-import { useInvitationsOf, useProjectTenders } from "./api";
+import { useInvitationSummaries, useProjectTenders } from "./api";
 import { isOverdue, reminderDue } from "./logic";
 import { SubNav, TENDER_TONE } from "./shared";
 import { TenderForm } from "./TenderForm";
@@ -58,8 +57,7 @@ function Tenders({ project, base }: { project: Project; base: string }) {
   const tenders = useProjectTenders(project.id);
   const lots = useLots(project.id);
   const partners = usePartners(org.id);
-  const ids = useMemo(() => (tenders.data ?? []).map((x) => x.id), [tenders.data]);
-  const invitations = useInvitationsOf(project.id, ids);
+  const invitations = useInvitationSummaries("project", project.id);
   const [creating, setCreating] = useState(false);
 
   const lotName = new Map((lots.data ?? []).map((l) => [l.id, [l.code, l.name].filter(Boolean).join(" · ")]));

@@ -125,6 +125,7 @@ export const fr: Dict = {
     cancel: "Annuler la demande",
     cancelConfirm: "Annuler cette demande de validation ?",
     deleteConfirm: "Supprimer ce brouillon ?",
+    managedElsewhere: "Demande née d'un autre écran (avenant, devis…) : elle se modifie là-bas.",
     approve: "J'approuve",
     refuse: "Je refuse",
     confirmRefuse: "Confirmer le refus",

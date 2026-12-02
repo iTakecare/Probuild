@@ -33,6 +33,8 @@ export interface ValidationRequest {
   title: string;
   description: string;
   options: ValidationOption[];
+  /** Renseigné quand la demande appartient à un autre écran (avenant, devis…) qui en tient le cycle de vie. */
+  target_type?: string | null;
   target_version: number;
   required_roles?: ProjectRole[];
   due_date: string | null;
