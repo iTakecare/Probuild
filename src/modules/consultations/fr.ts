@@ -298,7 +298,7 @@ export const fr: Dict = {
     hint: "Un bon en brouillon n'engage rien. Envoyé ou accepté, il entre dans les engagements du suivi financier.",
   },
   interfaces: {
-    introProject: "Les tâches entre deux métiers sur ce chantier, et qui en répond. Chaque consulté voit sur son lien les lignes qui concernent son métier.",
+    introProject: "Les tâches entre deux métiers sur ce chantier, et qui en répond. Chaque consulté lit cette matrice sur son lien, avec en évidence les lignes à sa charge.",
     introModel: "Votre matrice type : saignées, rebouchages, percements, nettoyage, protections… Elle se reprend sur chaque chantier, puis s'ajuste.",
     add: "Ajouter une ligne",
     edit: "Modifier la ligne",

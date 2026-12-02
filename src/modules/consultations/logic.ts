@@ -166,7 +166,7 @@ export function buildComparison(tender: Tender, tenderItems: TenderItem[], invit
 }
 
 /** Une relance est due : invité sans réponse, consultation ouverte, et le rythme choisi est écoulé (§ 4.4). */
-export function reminderDue(tender: Tender, inv: TenderInvitation, now = new Date()): boolean {
+export function reminderDue(tender: Tender, inv: Pick<TenderInvitation, "status" | "sent_at" | "last_reminder_at">, now = new Date()): boolean {
   if (tender.status !== "sent" || !(inv.status === "invited" || inv.status === "viewed")) return false;
   const last = inv.last_reminder_at ?? inv.sent_at;
   if (!last) return false;

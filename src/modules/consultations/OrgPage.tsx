@@ -1,5 +1,5 @@
 /** Page « Consultations » de l'entreprise : tous les appels d'offres, la bibliothèque de clauses, le modèle d'interfaces, les documents des sous-traitants. */
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, Route, Routes } from "react-router-dom";
 import { AlarmClock, Send } from "lucide-react";
 import { t } from "@/i18n";
@@ -7,7 +7,7 @@ import { useCurrentOrg, useOrg } from "@/app/org";
 import { useProjects } from "@/app/api";
 import { Badge, EmptyState, ErrorNote, PageHeader, Spinner } from "@/components/ui";
 import { fmtDateTime } from "@/lib/format";
-import { useInvitationsOf, useOrgTenders } from "./api";
+import { useInvitationSummaries, useOrgTenders } from "./api";
 import { isOverdue, reminderDue } from "./logic";
 import { SubNav, TENDER_TONE } from "./shared";
 import { TENDER_STATUSES, type TenderStatus } from "./types";
@@ -44,8 +44,7 @@ export function OrgPage() {
 function AllTenders({ orgId }: { orgId: string }) {
   const tenders = useOrgTenders(orgId);
   const projects = useProjects(orgId);
-  const ids = useMemo(() => (tenders.data ?? []).map((x) => x.id), [tenders.data]);
-  const invitations = useInvitationsOf(orgId, ids);
+  const invitations = useInvitationSummaries("org", orgId);
   const [status, setStatus] = useState<TenderStatus | "all" | "open">("open");
 
   const projectById = new Map((projects.data ?? []).map((p) => [p.id, p]));

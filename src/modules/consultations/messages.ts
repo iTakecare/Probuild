@@ -34,4 +34,4 @@ export function refusalMessage(c: MessageContext) {
   return { subject: t("consultations.msg.refusalSubject", p), body: t("consultations.msg.refusalBody", p) };
 }
 
-export const mailto = (email: string, subject: string, body: string) => `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+export const mailto = (email: string, subject: string, body: string) => `mailto:${email.trim().replace(/[?&#\s]/g, encodeURIComponent)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;

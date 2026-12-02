@@ -21,10 +21,16 @@ import { DOCUMENT_KINDS, type DocumentRequirement, type PartnerDocument } from "
 const kindLabel = (kind: string, label?: string) => (kind === "other" && label ? label : (DOCUMENT_KINDS as readonly string[]).includes(kind) ? t(`consultations.docKinds.${kind}`) : label || kind);
 const BLOCKING: ComplianceState[] = ["missing", "expired", "to_validate"];
 
+/** La fenêtre s'ouvre dans le geste de l'utilisateur (sinon le navigateur la bloque) ; l'adresse signée arrive ensuite. */
 async function openFile(path: string) {
+  const w = window.open("", "_blank");
+  if (w) w.opener = null;
   try {
-    window.open(await fileUrl(path), "_blank", "noopener");
+    const url = await fileUrl(path);
+    if (w) w.location.href = url;
+    else window.location.href = url;
   } catch (e) {
+    w?.close();
     window.alert(errorMessage(e));
   }
 }

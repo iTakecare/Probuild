@@ -23,12 +23,12 @@ export const useTenderItems = (tenderId: string) =>
 export const useTenderInvitations = (tenderId: string) =>
   useQuery({ queryKey: ["tender_invitations", tenderId], queryFn: () => run<TenderInvitation[]>(supabase.from("tender_invitations").select("*").eq("tender_id", tenderId).order("created_at")) });
 
-/** Invitations de plusieurs appels d'offres (listes : nombre de consultés, de réponses, relances dues). */
-export const useInvitationsOf = (scope: string, tenderIds: string[]) =>
+/** Invitations d'un chantier ou de toute l'entreprise, en version légère (listes : nombre de consultés, de réponses, relances dues). */
+export type InvitationSummary = Pick<TenderInvitation, "id" | "tender_id" | "partner_id" | "status" | "sent_at" | "last_reminder_at">;
+export const useInvitationSummaries = (scope: "project" | "org", id: string) =>
   useQuery({
-    queryKey: ["tender_invitations", "many", scope, tenderIds.length],
-    enabled: tenderIds.length > 0,
-    queryFn: () => run<TenderInvitation[]>(supabase.from("tender_invitations").select("*").in("tender_id", tenderIds)),
+    queryKey: ["tender_invitations", scope, id],
+    queryFn: () => run<InvitationSummary[]>(supabase.from("tender_invitations").select("id, tender_id, partner_id, status, sent_at, last_reminder_at").eq(scope === "project" ? "project_id" : "org_id", id).limit(5000)),
   });
 
 export const useTenderOffers = (tenderId: string) =>
