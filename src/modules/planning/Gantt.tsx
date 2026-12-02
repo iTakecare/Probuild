@@ -173,10 +173,10 @@ export function Gantt({
   };
 
   const begin = (e: React.PointerEvent, b: GanttBar, mode: Drag["mode"]) => {
+    moved.current = false;
     if (!canEdit || e.pointerType !== "mouse" || e.button !== 0 || b.tone === "done" || b.tone === "cancelled") return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    moved.current = false;
     setDrag({ id: b.id, mode, startX: e.clientX, delta: 0 });
   };
   const move = (e: React.PointerEvent) => {
