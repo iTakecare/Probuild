@@ -98,7 +98,7 @@ export function JournalPanel({ project }: { project: Project }) {
                         </div>
                       )}
                       <div className="mt-3">
-                        <PhotoStrip project={project} photos={photos.filter((p) => p.ref_id === e.id)} refType="journal_entry" refId={e.id} canAdd={open && (canEdit || mine)} lotId={e.lot_id} small />
+                        <PhotoStrip project={project} photos={photos.filter((p) => p.ref_id === e.id)} refType="journal_entry" refId={e.id} canAdd={open && (canEdit || mine)} small />
                       </div>
                       {(canEdit || (mine && open)) && (
                         <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line/60 pt-3">
@@ -181,7 +181,8 @@ function EntryForm({ project, entry, lots, onClose }: { project: Project; entry:
         attendees: pending,
         ...(entry ? (entry.status === "rejected" ? { status: "submitted" as const } : {}) : { status: "submitted" as const, author_name: profile?.full_name || profile?.email || "" }),
       });
-      for (const file of files) await addPhoto.mutateAsync({ file, refType: "journal_entry", refId: saved.id, lotId: lotId || null });
+      // Sans lot : une photo du journal reste interne (une photo rattachée à un lot est montrée au sous-traitant du lot).
+      for (const file of files) await addPhoto.mutateAsync({ file, refType: "journal_entry", refId: saved.id });
       onClose();
     } catch {
       // l'erreur est affichée sous le formulaire
