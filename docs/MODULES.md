@@ -135,6 +135,24 @@ Le bouton ne s'affiche que si le serveur sait envoyer (`email_configured()`) et 
 - Depuis une fonction `security definer` qui a vérifié l'appelant, `bf_notify(...)` écrit la notification **et** l'envoie par e-mail.
 - La clé vit dans le coffre de la base (`deploy/supabase/configure-email.sh`) ; elle n'est lisible par aucun compte.
 
+## Hors connexion
+
+L'application s'installe et s'ouvre sans réseau (`src/lib/offline/`). Trois règles, pas de synchronisation générale :
+
+- **Lecture** : les écrans déjà consultés restent lisibles. Les lectures React Query réussies sont copiées sur l'appareil, liées au compte,
+  effacées à la déconnexion et à chaque nouvelle version. Rien à faire dans un module, sauf exclure une lecture qui ne doit pas rester
+  sur l'appareil (liste dans `persist.ts`). Le service worker ne garde jamais une réponse de `/api`.
+- **Écriture** : hors connexion, une modification ordinaire attend le réseau, page ouverte. Seuls deux gestes de chantier sont gardés
+  sur l'appareil et renvoyés plus tard : le pointage et la note de journal (`src/modules/suivi/offline.ts`).
+- **Ajouter un geste gardé** : `registerOutboxHandler(type, envoi)` puis `enqueue({ id, kind, userId, label, payload })`
+  (`outbox.ts`). L'`id` est créé sur l'appareil et **le serveur doit le reconnaître** (clé primaire ou colonne unique) : un renvoi ne crée
+  jamais de doublon. `OutboxRefused` pour un refus définitif (l'élément reste visible, marqué refusé) ; toute autre erreur = on réessaiera.
+  Un élément saisi sous un compte ne part que sous ce compte.
+
+`useOnline()` (`net.ts`) dit si une requête a une chance d'aboutir ; l'indicateur « Hors connexion · en attente d'envoi » est global.
+Le service worker (`sw.template.js`, émis en `/sw.js` par la construction) sert la page depuis le réseau d'abord : après un déploiement,
+une personne en ligne reçoit toujours la nouvelle version. `deploy/nginx.conf` interdit la mise en cache de `/sw.js` et `/index.html`.
+
 ## Avant de pousser
 
 1. `npm run build` passe (TypeScript strict, variables inutilisées refusées) et `npm run check:i18n` aussi.
