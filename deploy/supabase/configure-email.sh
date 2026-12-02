@@ -14,7 +14,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 [[ -f .env ]] || { echo "Pas de .env : la stack n'est pas installée ici."; exit 1; }
-set -a; . ./.env; set +a
+# Seules ces valeurs sont lues : exporter tout le .env ferait passer les anciens SMTP_* (vides) avant le fichier
+# quand docker compose le relit, et le serveur d'authentification redémarrerait sans SMTP.
+val() { grep -E "^$1=" .env | head -1 | cut -d= -f2- || true; }
+POSTGRES_PASSWORD="$(val POSTGRES_PASSWORD)"; POSTGRES_DB="$(val POSTGRES_DB)"; RESEND_API_KEY="$(val RESEND_API_KEY)"
 FROM_ADDR="${EMAIL_FROM_ADDRESS:-no-reply@overlane.pro}"
 [[ "$FROM_ADDR" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || { echo "Adresse d'expéditeur invalide."; exit 1; }
 

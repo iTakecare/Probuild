@@ -104,6 +104,8 @@ fi
 
 echo "▶ 5/6 — Démarrage des autres services (meta, studio, kong)…"
 $COMPOSE up -d
+# Conteneurs recréés avec de nouvelles adresses : la passerelle doit les relire (sinon 502).
+docker exec buildflow-kong kong reload >/dev/null 2>&1 || true
 
 echo "▶ 6/6 — État"
 $COMPOSE ps --format "{{.Name}}  {{.Status}}"
