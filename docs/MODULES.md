@@ -1,0 +1,118 @@
+# Écrire un module de BuildFlow
+
+Le socle fournit la connexion, la coquille, les chantiers, le carnet, les rôles et **tout le schéma de données**.
+Un module remplit sa page d'attente. Il travaille dans **ses** fichiers et ne touche ni au routeur, ni à la navigation,
+ni aux fichiers d'un autre module.
+
+## Où écrire
+
+| Module | Dossier | Onglet de fiche chantier | Page de menu | Tables (déjà créées) |
+| --- | --- | --- | --- | --- |
+| Devis | `src/modules/devis/` | `devis` | `/app/bibliotheque` | `library_items`, `lots`, `items`, `quotes`, `quote_imports` |
+| Consultations | `src/modules/consultations/` | `consultations` | `/app/consultations` | `tenders`, `tender_*`, `purchase_orders`, `purchase_order_items`, `clauses`, `interface_tasks`, `partner_documents`, `document_requirements` |
+| Planning | `src/modules/planning/` | `planning` | `/app/planning` | `phases`, `schedule_tasks`, `schedule_dependencies`, `schedule_changes`, `schedule_templates`, `partner_unavailabilities` |
+| Suivi | `src/modules/suivi/` | `suivi` | — | `journal_entries`, `progress_statements`, `progress_lines`, `reserves`, `receptions`, `checklist_templates`, `checklist_runs`, `attendance` |
+| Finances | `src/modules/finances/` | `finances` | `/app/finances` | `change_orders`, `invoices`, `invoice_lines`, `payments`, `supplier_invoices`, `material_orders`, `peppol_transmissions`, vue `project_financials` |
+| Documents | `src/modules/documents/` | `documents` | — | `documents`, `plans`, `plan_versions`, `plan_annotations`, `handover_items`, bucket `chantiers` |
+| Portail | `src/modules/portail/` | `echanges` | `/p/:token`, `/espace` (hors coquille) | `messages`, `validation_requests`, `validation_responses`, `meeting_minutes`, `finish_choices`, `finish_options`, `notifications`, `tasks`, `partner_ratings`, `access_tokens`, vues `portal_*` |
+
+Chaque dossier a un **point d'entrée**, `index.tsx`, qui exporte un `ModuleDef` (`src/modules/types.ts`) :
+`nav` (entrées de menu), `routes` (pages sous `/app`), `projectTabs` (onglets de la fiche chantier, montés sur
+`/app/chantiers/<id>/<clé>/*` et qui reçoivent `{ project }`), `publicRoutes` (pages sans coquille) et `fr` (traductions).
+`src/modules/registry.ts` les rassemble ; les sept modules y sont déjà. **Pour livrer un écran, on remplace le composant
+d'attente dans `index.tsx`**, rien d'autre.
+
+Fichiers conseillés dans un module : `index.tsx` (entrée), `fr.ts` (textes), `api.ts` (requêtes), `types.ts` (types des
+tables du module), puis ses composants.
+
+## Accès aux données
+
+- Une seule couche : l'API Supabase (`src/lib/supabase.ts`). Pas de mode démonstration local, pas de `localStorage` pour des données.
+- Requêtes avec React Query dans `src/modules/<module>/api.ts`, en s'aidant de `run()` (`src/lib/db.ts`) qui rend les données ou lève une erreur.
+  Clés de cache : `[table, portée…]`, par exemple `["tenders", projectId]`. Après une écriture, invalider la clé.
+- Requêtes du socle réutilisables (`src/app/api.ts`) : `useProject`, `useLots`, `useItems`, `usePartners`, `usePartnerTrades`, `useTrades`,
+  `useProjectMembers`, `useProjectMemberLots`, `usePriceRegions`, `usePriceWorkTypes`, `useCountrySetting`, `useOrgUsers`, `useOpenTasks`.
+- Entreprise et droits : `useCurrentOrg()` et `useOrg()` (`src/app/org.tsx`) donnent `role`, `canEdit`, `canSeeCosts`, `canEditCosts`,
+  `canSeeInvoicing`. Ces drapeaux ne servent qu'à l'affichage : **la base (RLS) reste seule juge**.
+- Colonnes en `snake_case` comme dans la base, sans couche de conversion. Les montants `numeric` arrivent parfois en chaîne : `Number(x)`.
+- `org_id` d'une table de chantier est rempli par la base à partir de `project_id` (trigger `bf_fill_org`) : inutile de l'envoyer.
+- Fichiers : `uploadFile(orgId, projectId, dossier, fichier)` puis `fileUrl(chemin)` (`src/lib/db.ts`), bucket privé `chantiers`,
+  chemin `<org_id>/<project_id ou _org>/<dossier>/<fichier>`.
+
+### Qui lit quoi
+
+| Qui | Par où | Remarque |
+| --- | --- | --- |
+| Personnel de bureau de l'entreprise (administrateur, conducteur, chef de chantier, comptable) | les **tables** | policies sur `org_id` ; prix des sous-traitants : `can_see_costs` ; factures : `can_see_invoicing` |
+| Intervenant d'un chantier avec un compte (client, architecte, sous-traitant…) et ouvrier | les **vues `portal_*`** | lignes et colonnes filtrées par rôle ; jamais les tables |
+| Personne sans compte | des **fonctions `token_*`** | `security definer`, qui commencent par `resolve_access_token(jeton, usage)` |
+| Overlane et Loge | les vues `overlane_*`, `loge_works`, la fonction `loge_create_request` | compte technique de rôle `overlane` |
+
+Règles qui en découlent pour un module :
+
+- un écran destiné à un intervenant extérieur lit une vue `portal_*` (en créer une si elle manque, `with (security_barrier = true)`,
+  filtrée avec `my_project_role()`, `is_project_member()`, `my_lot_ids()`, `sees_sale_prices()`) ;
+- une action par lien personnel est une fonction `token_<module>_<action>(p_token text, …)`. Le lien se crée avec
+  `create_access_token(p_org, p_purpose, p_project, p_target_type, p_target_id, p_partner, p_member, p_days)`, qui rend le jeton **une seule fois**.
+  L'écran s'inscrit dans `ACTIONS` de `src/modules/portail/TokenPage.tsx`, sous la valeur de `purpose` ;
+- le prix de vente n'est jamais montré à un sous-traitant, le prix d'un sous-traitant jamais à un autre ni au client (§ 2.4, 4.3) ;
+- toute action sur un prix, une date, un avenant ou une validation laisse une trace : trigger `audit_row()` sur la table, ou appel de `audit(...)`.
+
+## Migrations
+
+- Dossier `supabase/migrations/`. Nom : `AAAAMMJJHHMMSS_<module>_<objet>.sql`. Le socle a pris `20261202010000` à `20261202019000`.
+- Un numéro de tranche par module, pour ne jamais se marcher dessus :
+
+  | Module | Préfixe |
+  | --- | --- |
+  | devis | `2026120302…` |
+  | consultations | `2026120303…` |
+  | planning | `2026120304…` |
+  | suivi | `2026120305…` |
+  | finances | `2026120306…` |
+  | documents | `2026120307…` |
+  | portail | `2026120308…` |
+  | intégrations (Overlane, Loge) | `2026120309…` |
+
+  Exemple : `20261203030100_consultations_comparatif.sql`.
+- Une migration est **rejouable** (`create … if not exists`, `create or replace`, `drop policy if exists`) et s'exécute en une transaction.
+- Une migration appliquée ne se modifie plus : on en écrit une nouvelle.
+- Nouvelle table de chantier : colonnes `org_id` et `project_id`, puis `select public.bf_project_table('ma_table');`
+  (RLS, quatre policies, `org_id` rempli d'office, index). Lecture ou écriture réservées : `bf_project_table('ma_table', 'can_see_costs', 'can_edit_costs')`.
+  Table d'entreprise sans chantier : `select public.bf_enable_rls('ma_table');`.
+- Les droits (`grant`) sont reposés par `setup.sh` à chaque installation : `anon` n'obtient que les fonctions nommées `token_…`.
+- Appliquer : `bash deploy/push-supabase.sh` (applique ce qui manque, relance l'API). Vérifier ensuite l'écran en ligne.
+
+## Traductions
+
+- Aucun texte d'interface en dur : `t("espace.cle")` (`src/i18n/index.ts`), paramètres entre accolades : `t("devis.count", { n: 3 })`.
+- **Un fichier par module** : `src/modules/<module>/fr.ts`, enregistré sous l'espace de noms du module (`devis.*`, `planning.*`…).
+  Pour ajouter une clé sans conflit, on l'ajoute dans le fichier de **son** module, jamais dans `src/i18n/fr.ts` (socle) ni dans celui d'un voisin.
+- Les textes communs existent déjà : `common.*` (Enregistrer, Annuler…), `roles.*`, `projects.statuses.*`, `partners.kinds.*`.
+- `npm run check:i18n` signale toute clé écrite en dur qui manque.
+- Montants, nombres et dates : `fmtEur`, `fmtNum`, `fmtPct`, `fmtDate`, `fmtDateTime` (`src/lib/format.ts`).
+- TVA, autoliquidation, mentions légales, documents des sous-traitants, facturation électronique : table `country_settings`,
+  lue par `useCountrySetting(pays, clé)` ou la fonction SQL `country_setting(pays, clé, date)`. Rien de belge dans le code.
+
+## Composants partagés
+
+`src/components/ui.tsx` : `PageHeader`, `Card`, `Stat`, `Badge`, `EmptyState`, `Spinner`, `ErrorNote`, `Modal`, `Field`, `TabBar`, `tabClass`.
+Classes globales (`src/index.css`) : `.card`, `.btn-primary`, `.btn-accent`, `.btn-outline`, `.btn-ghost`, `.input`, `.eyebrow`, `.num`.
+Un composant utile à deux modules va dans `src/components/` ; propre à un module, il reste dans son dossier.
+
+## Avant de pousser
+
+1. `npm run build` passe (TypeScript strict, variables inutilisées refusées) et `npm run check:i18n` aussi.
+2. Les migrations du module sont appliquées (`bash deploy/push-supabase.sh`) et l'écran est vérifié en ligne (`bash deploy/push.sh`).
+3. Une livraison visible : version dans `package.json` et entrée dans `src/data/changelog.ts`.
+4. Message de commit en français, « Thème : description ».
+
+## Hors périmètre de cette version
+
+À ne pas commencer, et à dire tel quel si on vous le demande :
+
+- le **mode hors ligne** (saisie sans réseau puis synchronisation) ;
+- l'**application mobile native** (l'application web est utilisable sur téléphone) ;
+- l'**agent WhatsApp** ;
+- l'**envoi Peppol réel** (la table `peppol_transmissions` et l'identifiant Peppol des fiches existent ; aucun point d'accès n'est branché) ;
+- **WinAuditor** (un export comptable générique suffit pour l'instant).
