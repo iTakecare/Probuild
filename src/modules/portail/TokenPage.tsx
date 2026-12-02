@@ -11,6 +11,8 @@ import { supabase } from "@/lib/supabase";
 import { run } from "@/lib/db";
 import { t } from "@/i18n";
 import { ErrorNote, Spinner } from "@/components/ui";
+import { InvitationAction } from "./invitations";
+import { ValidationAction } from "./ValidationAction";
 
 export interface TokenInfo {
   purpose: string;
@@ -28,7 +30,13 @@ export interface TokenActionProps {
 }
 
 /** Écran par usage du jeton (access_tokens.purpose). Chaque module y inscrit le sien. */
-export const ACTIONS: Record<string, ComponentType<TokenActionProps>> = {};
+export const ACTIONS: Record<string, ComponentType<TokenActionProps>> = {
+  // Invitation d'un collaborateur dans l'entreprise, ou d'un intervenant sur un chantier : l'invité choisit son mot de passe.
+  org_invite: InvitationAction,
+  member_invite: InvitationAction,
+  // Validation formelle par lien personnel, signée du nom de la personne.
+  validation: ValidationAction,
+};
 
 export function TokenPage() {
   const { token = "" } = useParams();

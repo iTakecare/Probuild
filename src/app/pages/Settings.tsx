@@ -7,6 +7,8 @@ import { useCountrySetting, useOrgUsers, usePriceRegions, usePriceWorkTypes, use
 import { fmtDate, fmtNum } from "@/lib/format";
 import type { OrgRole, Organization, PriceRegion } from "@/domain/types";
 import { Badge, Card, ErrorNote, Field, PageHeader, Spinner } from "@/components/ui";
+// Invitation d'un collaborateur par lien personnel (module portail).
+import { OrgInvitationsCard } from "@/modules/portail/invitations";
 
 const EDITABLE_ROLES: OrgRole[] = ["admin", "works_manager", "site_manager", "accountant", "worker"];
 const COMPANY_FIELDS = ["name", "legal_form", "vat", "address", "postal_code", "city", "phone", "email", "iban", "bic", "website"] as const;
@@ -139,6 +141,7 @@ export function Settings() {
       <div className="space-y-6">
         <CompanyCard key={org.id} org={org} isAdmin={isAdmin} />
         <UsersCard orgId={org.id} isAdmin={isAdmin} />
+        {isAdmin && <OrgInvitationsCard orgId={org.id} orgName={org.name} />}
 
         <Card title={t("settings.priceClasses")}>
           <p className="mb-4 text-sm text-muted">{t("settings.priceClassesHelp")}</p>
