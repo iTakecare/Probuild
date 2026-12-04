@@ -3,7 +3,7 @@
  * Les prix de la bibliothèque sont des prix de base : chaque chantier les multiplie par sa classe (région × type).
  */
 import { useMemo, useRef, useState } from "react";
-import { Plus, Search, Trash2, Upload } from "lucide-react";
+import { Download, Plus, Search, Trash2, Upload } from "lucide-react";
 import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useCurrentOrg, useOrg } from "@/app/org";
@@ -14,6 +14,7 @@ import { Badge, Card, EmptyState, ErrorNote, Field, Modal, PageHeader, Spinner, 
 import { useAddLibraryItems, useDeleteLibraryItem, useLibrary, usePriceClassAdmin, useSaveLibraryItem } from "./api";
 import { marginPct, parseNumber, round2 } from "./calc";
 import { detectHeader, readGrid, toImportRows } from "./importFile";
+import { downloadLibraryExample } from "./libraryExample";
 import { IconButton, NumCell, TextCell } from "./parts";
 import type { LibraryItem, VatRate } from "./types";
 
@@ -141,6 +142,10 @@ function LibraryItems() {
               <Upload className="h-4 w-4" />
               {t("devis.library.importFile")}
             </button>
+            <button type="button" className="btn-ghost" onClick={downloadLibraryExample} title={t("devis.library.exampleTitle")}>
+              <Download className="h-4 w-4" />
+              {t("devis.library.exampleFile")}
+            </button>
             <button type="button" className="btn-accent" onClick={() => setForm(emptyForm(category ?? ""))}>
               <Plus className="h-4 w-4" />
               {t("devis.library.add")}
@@ -148,6 +153,7 @@ function LibraryItems() {
           </>
         )}
       </div>
+      {canEditCosts && <p className="text-xs text-muted">{t("devis.library.importHelp")}</p>}
       <div className="flex flex-wrap items-center gap-1.5">
         <button type="button" className={cn("rounded-full px-3 py-1 text-xs font-medium", !category ? "bg-fg text-bg" : "bg-surface-2 text-muted")} onClick={() => setCategory(null)}>
           {t("devis.library.allCategories")} · {all.filter((l) => showInactive || l.active).length}

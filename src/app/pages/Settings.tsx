@@ -10,6 +10,7 @@ import { Badge, Card, ErrorNote, Field, PageHeader, Spinner } from "@/components
 // Invitation d'un collaborateur par lien personnel (module portail).
 import { OrgInvitationsCard } from "@/modules/portail/invitations";
 import { EmailJournalCard } from "@/components/email";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 const EDITABLE_ROLES: OrgRole[] = ["admin", "works_manager", "site_manager", "accountant", "worker"];
 const COMPANY_FIELDS = ["name", "legal_form", "vat", "address", "postal_code", "city", "phone", "email", "iban", "bic", "website"] as const;
@@ -144,6 +145,11 @@ export function Settings() {
         <UsersCard orgId={org.id} isAdmin={isAdmin} />
         {isAdmin && <OrgInvitationsCard orgId={org.id} orgName={org.name} />}
         {isAdmin && <EmailJournalCard orgId={org.id} />}
+
+        <Card title={t("theme.title")}>
+          <p className="mb-4 text-sm text-muted">{t("theme.help")}</p>
+          <ThemeSwitch />
+        </Card>
 
         <Card title={t("settings.priceClasses")}>
           <p className="mb-4 text-sm text-muted">{t("settings.priceClassesHelp")}</p>

@@ -11,6 +11,7 @@ import { useAuth } from "@/app/auth";
 import { useOrg } from "@/app/org";
 import { STAFF_ROLES } from "@/domain/types";
 import { moduleNav } from "@/modules/registry";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import type { NavEntry } from "@/modules/types";
 
 const CORE_NAV: NavEntry[] = [
@@ -111,6 +112,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="flex-1">{t("nav.news")}</span>
           <span className="num text-xs text-faint">v{__APP_VERSION__}</span>
         </NavLink>
+        <div className="px-3 py-1.5">
+          <ThemeSwitch compact />
+        </div>
         <div className="mt-1 flex items-center gap-2 px-3 py-2">
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium">{profile?.full_name || email}</div>

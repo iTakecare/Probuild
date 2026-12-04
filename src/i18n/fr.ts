@@ -304,6 +304,13 @@ export const fr: Dict = {
     none: "Aucun e-mail envoyé pour l'instant.",
     status: { queued: "En attente", sent: "Envoyé", failed: "Échec" },
   },
+  theme: {
+    title: "Apparence",
+    help: "Automatique suit le réglage clair ou sombre de votre appareil. Le choix est gardé sur cet appareil : il ne change rien pour vos collègues.",
+    auto: "Automatique",
+    light: "Clair",
+    dark: "Sombre",
+  },
   settings: {
     title: "Paramètres",
     company: "Entreprise",

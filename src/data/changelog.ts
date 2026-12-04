@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.3.0",
+    date: "2026-12-04",
+    title: "Apparence claire ou sombre, fichier d'exemple pour la liste de prix",
+    items: [
+      "Apparence : BuildFlow s'affiche en clair ou en sombre. Par défaut il suit le réglage de votre appareil (automatique) ; les trois boutons en bas du menu, ou Paramètres → Apparence, forcent le clair ou le sombre. Le choix est gardé sur l'appareil.",
+      "Bibliothèque de postes : un bouton « Fichier d'exemple » télécharge une liste de prix modèle à ouvrir dans Excel, à remplir puis à importer. Les colonnes lues sont rappelées sous les boutons : Code, Libellé (obligatoire), Unité, Prix unitaire, Catégorie, Descriptif.",
+    ],
+  },
+  {
     version: "2.2.1",
     date: "2026-12-02",
     title: "Facture électronique : l'envoi Peppol passe par Overlane",

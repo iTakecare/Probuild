@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "./index.css";
+import { startTheme } from "@/lib/theme";
 // Le registre enregistre les traductions du socle et des modules : à importer avant tout rendu.
 import { modulePublicRoutes } from "@/modules/registry";
 import { AuthProvider } from "@/app/auth";
@@ -16,6 +17,8 @@ import { OfflineBadge } from "@/lib/offline/OfflineBadge";
 
 // Usage sur chantier sans réseau (src/lib/offline/) : l'état du réseau pilote React Query, les écrans consultés sont
 // copiés sur l'appareil pour le compte connecté, et ce qui est saisi sans réseau attend dans une file d'envoi.
+// Apparence (automatique, claire, sombre) : appliquée avant le premier rendu, pour ne pas afficher un écran clair puis sombre.
+startTheme();
 startNet();
 const queryClient = new QueryClient({
   defaultOptions: {
