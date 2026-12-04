@@ -11,6 +11,7 @@ import { IbanInput, PhoneInput } from "@/components/PhoneInput";
 import { formatIban, formatPhone } from "@/lib/contactFormat";
 // Adresse Peppol déduite du numéro de TVA : la même règle que celle de la facture électronique.
 import { endpointText, peppolEndpoint } from "@/modules/finances/ubl";
+import { PeppolStatus } from "@/modules/finances/PeppolStatus";
 
 type Draft = Pick<Partner, "kind" | "is_company" | "name" | "contact_name" | "vat" | "email" | "phone" | "address" | "postal_code" | "city" | "iban" | "peppol_id" | "is_general" | "status" | "notes"> & {
   id?: string;
@@ -169,9 +170,13 @@ export function Partners() {
                     <Field label={t("partners.vat")}>
                       <input className="input" value={draft.vat} onChange={(e) => set("vat", e.target.value)} />
                     </Field>
-                    <Field label={t("partners.peppolId")} hint={draft.peppol_id.trim() ? undefined : deduced ? t("partners.peppolDeduced", { id: deduced }) : t("partners.peppolFromVat")}>
-                      <input className="input num" placeholder={deduced || "0208:…"} value={draft.peppol_id} onChange={(e) => set("peppol_id", e.target.value)} />
-                    </Field>
+                    <div>
+                      <Field label={t("partners.peppolId")} hint={draft.peppol_id.trim() ? undefined : deduced ? t("partners.peppolDeduced", { id: deduced }) : t("partners.peppolFromVat")}>
+                        <input className="input num" placeholder={deduced || "0208:…"} value={draft.peppol_id} onChange={(e) => set("peppol_id", e.target.value)} />
+                      </Field>
+                      {/* Inscription vérifiée sur le réseau, pour l'identifiant saisi ou, à défaut, celui déduit de la TVA. */}
+                      <PeppolStatus orgId={org.id} participant={/^\d{4}:\S/.test(draft.peppol_id.trim()) ? draft.peppol_id.trim() : deduced} className="mt-1.5" />
+                    </div>
                     <Field label={t("partners.iban")} className="sm:col-span-2">
                       <IbanInput value={draft.iban} onChange={(v) => set("iban", v)} />
                     </Field>

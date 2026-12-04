@@ -17,6 +17,7 @@ import type { Invoice, InvoiceKind, InvoiceLine, InvoiceStatus } from "./types";
 import { invoicePrintable, reminderText, ublCheck, ublFile, ublParts } from "./exports";
 import { peppolSettings, peppolState, type PeppolState } from "./peppol";
 import { endpointText, peppolEndpoint, ublBlocked, ublFileName } from "./ubl";
+import { PeppolStatus } from "./PeppolStatus";
 import { Money, TableWrap, Td, Th, download, numInput, openPrintable, useAct } from "./shared";
 
 const TONE: Record<InvoiceStatus, Tone> = { draft: "neutral", controlled: "info", sent: "accent", partially_paid: "warn", paid: "ok", cancelled: "neutral" };
@@ -604,6 +605,7 @@ export function Invoices({ project }: { project: Project }) {
                 <dd className="num">{endpointText(peppolEndpoint(eParts.buyer)) || "—"}</dd>
               </div>
             </dl>
+            <PeppolStatus orgId={org.id} participant={endpointText(peppolEndpoint(eParts.buyer))} />
             <p className={eState === "none" ? "text-muted" : "font-medium"}>
               {t(`finances.peppol.explain.${eState}`, { date: fmtDate(eRow?.sent_at ?? eRow?.created_at ?? null), error: eRow?.error ?? "" })}
             </p>

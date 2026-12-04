@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.5.0",
+    date: "2026-12-04",
+    title: "Le client est-il inscrit sur Peppol ? BuildFlow le vérifie sur le réseau",
+    items: [
+      "Carnet : sous l'identifiant Peppol d'une société, BuildFlow interroge l'annuaire du réseau Peppol et dit ce qu'il y trouve. « Inscrit sur Peppol : reçoit les factures électroniques », avec le nom de son point d'accès, ou « Introuvable sur Peppol » : dans ce cas la facture électronique ne lui parviendrait pas.",
+      "La vérification porte sur l'identifiant saisi ou, si le champ est vide, sur celui déduit du numéro de TVA. Elle se fait toute seule dès que le numéro est complet.",
+      "Facture électronique : la même vérification s'affiche pour le client de la facture, avant de la préparer pour Peppol.",
+      "Un client introuvable peut s'inscrire plus tard : le lien « Revérifier » relance la recherche. Si le réseau ne répond pas, BuildFlow l'indique au lieu de conclure.",
+    ],
+  },
+  {
     version: "2.4.0",
     date: "2026-12-04",
     title: "Téléphones et numéros de compte toujours écrits de la même façon, identifiant Peppol déduit de la TVA",
