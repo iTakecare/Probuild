@@ -12,6 +12,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.6.0",
+    date: "2026-12-04",
+    title: "Carnet : la fiche se remplit depuis le numéro de TVA, et une fiche commencée ne se perd plus",
+    items: [
+      "Carnet : encodez le numéro de TVA d'une société, BuildFlow va chercher le reste. Pour un numéro belge, il lit la Banque-Carrefour des Entreprises : dénomination avec la forme légale (SRL, SA…), adresse du siège, et le téléphone et l'e-mail quand la BCE les connaît. Pour un autre pays de l'Union, il lit le registre TVA européen (nom et adresse).",
+      "Sur une nouvelle fiche, les champs encore vides se remplissent tout seuls ; ce que vous avez déjà saisi n'est pas touché. Sur une fiche existante, rien ne change sans le lien « Reprendre ces données dans la fiche ».",
+      "Le numéro de TVA passe en tête de la fiche. BuildFlow signale un numéro inconnu de la BCE et une entreprise arrêtée.",
+      "Fiche en cours : une nouvelle fiche commencée est gardée sur l'appareil tant qu'elle n'est pas enregistrée. Après une page réactualisée ou une fenêtre fermée, le Carnet propose « Reprendre la fiche » ou de l'abandonner.",
+      "Dans toutes les fenêtres de BuildFlow : dès que vous avez saisi quelque chose, un clic à côté ou la touche Échap ne ferme plus la fenêtre. Elle se ferme par la croix ou par ses boutons.",
+    ],
+  },
+  {
     version: "2.5.0",
     date: "2026-12-04",
     title: "Le client est-il inscrit sur Peppol ? BuildFlow le vérifie sur le réseau",
