@@ -10,6 +10,11 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 /** Faux tant que les variables VITE_SUPABASE_* manquent : l'écran de connexion l'explique. */
 export const supabaseConfigured = !!(url && key);
 
+/** Adresse de l'API (les services maison, comme l'assistant vocal, sont derrière la même passerelle). */
+export const apiUrl = (url ?? "").replace(/\/$/, "");
+/** Clé publique de l'API. */
+export const apiKey = key ?? "";
+
 export const supabase = createClient(url || "http://localhost:54321", key || "missing-key", {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });

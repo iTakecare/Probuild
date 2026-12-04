@@ -14,6 +14,9 @@ networks:
   internal:
   deploy_internal:
     external: true
+  # Réseau d'OnJob : seul le service vocal s'y joint, pour atteindre son Whisper (pas de second modèle en mémoire).
+  onjob_internal:
+    external: true
 
 volumes:
   pgdata:
@@ -156,6 +159,35 @@ services:
       SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
     networks:
       - internal
+
+  # ── Assistant vocal : message dicté → transcription (Whisper d'OnJob, sur ce serveur) → texte mis au propre
+  #    (passerelle IA du studio). Aucun port publié : joignable par Kong seulement (/voice/v1/).
+  voice:
+    image: node:24-alpine
+    container_name: buildflow-voice
+    restart: unless-stopped
+    depends_on:
+      - rest
+      - storage
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    environment:
+      REST_URL: http://buildflow-rest:3000
+      STORAGE_URL: http://buildflow-storage:5000
+      WHISPER_URL: ${WHISPER_URL:-http://onjob-whisper:9000}
+      # Jeton propre à BuildFlow, délivré par la console du studio (Passerelle IA, application « buildflow ») ;
+      # absent, ou plafond mensuel atteint, le texte rendu est la transcription brute.
+      AI_GATEWAY_URL: ${AI_GATEWAY_URL:-http://vibecode-app:3200/api/ai/complete}
+      AI_GATEWAY_TOKEN: ${AI_GATEWAY_TOKEN:-}
+      AI_MODEL: ${AI_MODEL:-claude-opus-5}
+    volumes:
+      - ./voice:/app:ro
+    networks:
+      - internal
+      # Joindre la passerelle IA du studio (vibecode-app).
+      - deploy_internal
+      # Joindre le Whisper d'OnJob.
+      - onjob_internal
 
   kong:
     image: kong:3.8

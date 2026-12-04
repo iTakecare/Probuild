@@ -104,6 +104,20 @@ fi
 
 echo "▶ 5/6 — Démarrage des autres services (meta, studio, kong)…"
 $COMPOSE up -d
+# Le service vocal lit son code au démarrage : il est relancé pour prendre la version envoyée.
+docker restart buildflow-voice >/dev/null 2>&1 || true
+# La passerelle garde le kong.yml vu à son démarrage (fichier monté) : elle n'est relancée que s'il a changé.
+if [[ "$(docker exec buildflow-kong md5sum /home/kong/temp.yml 2>/dev/null | cut -d' ' -f1)" != "$(md5sum kong.yml | cut -d' ' -f1)" ]]; then
+  echo "  kong.yml a changé : contrôle, puis relance de la passerelle…"
+  # Un kong.yml invalide ferait redémarrer la passerelle en boucle : il est contrôlé dans un conteneur jetable d'abord.
+  docker run --rm -e KONG_DATABASE=off -v "$PWD/kong.yml:/tmp/kong-candidat.yml:ro" kong:3.8 kong config parse /tmp/kong-candidat.yml >/dev/null \
+    || { echo "❌ kong.yml invalide : passerelle laissée telle quelle."; exit 1; }
+  docker restart buildflow-kong >/dev/null
+  for i in $(seq 1 30); do
+    docker exec buildflow-kong kong health >/dev/null 2>&1 && break
+    sleep 2
+  done
+fi
 # Conteneurs recréés avec de nouvelles adresses : la passerelle doit les relire (sinon 502).
 docker exec buildflow-kong kong reload >/dev/null 2>&1 || true
 

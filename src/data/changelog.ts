@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.10.0",
+    date: "2026-12-04",
+    title: "Appels d'offres : la présentation des travaux se dicte",
+    items: [
+      "Sous « Présentation des travaux », le bouton « Dicter » enregistre votre message (trois minutes au plus). Il est transcrit en à peu près la durée du message, puis mis au propre : phrases complètes, sans hésitations, avec tout ce que vous avez dit et rien de plus. Le texte arrive dans le champ, où vous le corrigez librement avant d'enregistrer.",
+      "Un message déjà enregistré ailleurs (note vocale d'un téléphone, par exemple) s'importe par « Importer un enregistrement ».",
+      "Chaque message d'origine est gardé avec l'appel d'offres : dans ses réglages, vous pouvez le réécouter, relire sa transcription mot pour mot et reprendre son texte.",
+      "L'enregistrement est transcrit sur notre serveur et n'en sort pas ; seule la transcription écrite passe par l'assistant de rédaction. Si celui-ci ne répond pas, vous recevez la transcription telle quelle.",
+    ],
+  },
+  {
     version: "2.9.0",
     date: "2026-12-04",
     title: "Devis par emplacement, bibliothèque sans doublons, attribution qui s'annule",

@@ -92,6 +92,20 @@ EMAIL_FROM_ADDRESS=no-reply@mondomaine.be bash configure-email.sh   # autre exp�
 
 Tant qu'aucun domaine BuildFlow n'est validé chez Resend, l'expéditeur est `no-reply@overlane.pro` (« <Entreprise> via BuildFlow »).
 
+### Assistant vocal
+
+Un message dicté (ou un enregistrement importé) devient un texte clair ; l'original est gardé avec sa transcription.
+Premier usage : la présentation des travaux d'un appel d'offres.
+
+- **Service** : `deploy/supabase/voice/server.mjs` (conteneur `buildflow-voice`, Node 24 sans dépendance, route Kong
+  `/voice/v1/`). Il transmet le jeton de l'utilisateur au stockage et à PostgREST : la RLS décide seule des droits.
+- **Transcription** : le Whisper auto-hébergé d'OnJob (`onjob-whisper`, réseau Docker `onjob_internal`) ; l'audio ne
+  quitte pas le serveur. Compter à peu près la durée du message. Autre adresse : `WHISPER_URL` dans `.env`.
+- **Mise au propre** : passerelle IA de Vibecode Studio, application `buildflow` (plafond mensuel réglé dans la console
+  du studio), jeton `AI_GATEWAY_TOKEN` dans `/opt/buildflow-supabase/.env`. Sans jeton, ou plafond atteint, le texte
+  rendu est la transcription brute.
+- **Données** : table `voice_notes`, fichiers dans le bucket `chantiers`, dossier `voix` (compris dans la sauvegarde).
+
 ### Comptes
 
 Les comptes se créent sur le VPS, dans `/opt/buildflow-supabase` ; les mots de passe ne s'affichent jamais, ils sont

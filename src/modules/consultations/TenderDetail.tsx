@@ -4,6 +4,7 @@
  */
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ban, Lock, LockOpen, Settings2, Trash2 } from "lucide-react";
 import { t } from "@/i18n";
 import { useCurrentOrg, useOrg } from "@/app/org";
@@ -11,6 +12,8 @@ import { useItems, useLots, usePartners } from "@/app/api";
 import type { Project } from "@/domain/types";
 import { Badge, Card, EmptyState, ErrorNote, Field, Modal, Spinner, Stat } from "@/components/ui";
 import { fmtDateTime, fmtEur, fmtNum, fmtPct } from "@/lib/format";
+import { VoiceDictation, VoiceNoteList } from "@/components/VoiceDictation";
+import { useTenderVoiceNotes } from "@/lib/voice";
 import { useClauses, useDeleteTender, useTender, useTenderClauseIds, useTenderInvitations, useTenderItems, useTenderOfferItems, useTenderOffers, useTenderQuestions, useUpdateTender } from "./api";
 import { buildComparison, isOverdue, type ComparisonColumn } from "./logic";
 import { Check2, fromLocalInput, parseNum, TENDER_TONE, toLocalInput } from "./shared";
@@ -247,6 +250,9 @@ function SettingsModal({ tender, onClose }: { tender: Tender; onClose: () => voi
   const update = useUpdateTender();
   const [title, setTitle] = useState(tender.title);
   const [description, setDescription] = useState(tender.description);
+  const qc = useQueryClient();
+  const voiceNotes = useTenderVoiceNotes(tender.id);
+  const addText = (text: string) => setDescription((d) => (d.trim() ? `${d.trim()}\n\n${text}` : text));
   const [deadline, setDeadline] = useState(toLocalInput(tender.deadline));
   const [reminder, setReminder] = useState(String(tender.reminder_every_days));
   const [margin, setMargin] = useState(tender.target_margin_pct === null ? "" : String(tender.target_margin_pct));
@@ -291,8 +297,22 @@ function SettingsModal({ tender, onClose }: { tender: Tender; onClose: () => voi
           <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} required />
         </Field>
         <Field label={t("consultations.form.description")}>
-          <textarea className="input h-auto py-2" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <textarea className="input h-auto py-2" rows={description.length > 240 ? 8 : 3} value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
+        <div>
+          <VoiceDictation
+            orgId={tender.org_id}
+            projectId={tender.project_id}
+            context="tender_presentation"
+            tenderId={tender.id}
+            hint={{ title }}
+            onNote={(note) => {
+              qc.invalidateQueries({ queryKey: ["voice_notes"] });
+              if (note.text) addText(note.text);
+            }}
+          />
+          <VoiceNoteList notes={voiceNotes.data ?? []} hint={{ title }} onUse={(note) => addText(note.text)} onChange={() => qc.invalidateQueries({ queryKey: ["voice_notes"] })} />
+        </div>
         <Field label={t("consultations.form.deadline")} hint={t("consultations.form.deadlineHint")}>
           <input type="datetime-local" className="input" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
         </Field>

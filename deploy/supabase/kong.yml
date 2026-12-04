@@ -43,6 +43,18 @@ services:
     plugins:
       - name: cors
 
+  # Assistant vocal : la transcription d'un long message prend plus d'une minute.
+  - name: voice-v1
+    url: http://buildflow-voice:8787/
+    read_timeout: 300000
+    write_timeout: 300000
+    routes:
+      - name: voice-v1-route
+        strip_path: true
+        paths: [/voice/v1/]
+    plugins:
+      - name: cors
+
   - name: meta
     url: http://buildflow-meta:8080/
     routes:

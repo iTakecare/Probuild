@@ -9,6 +9,8 @@ import { useCurrentOrg } from "@/app/org";
 import { useItems, useLots, usePartnerTrades, usePartners, useTrades } from "@/app/api";
 import { itemTitle, type Project } from "@/domain/types";
 import { Badge, ErrorNote, Field, Modal, Spinner } from "@/components/ui";
+import { VoiceDictation, VoiceNoteList } from "@/components/VoiceDictation";
+import { useAttachVoiceNotes, type VoiceNote } from "@/lib/voice";
 import { fmtNum } from "@/lib/format";
 import { useClauses, useCreateTender } from "./api";
 import { specText, tenderableLines } from "./logic";
@@ -40,6 +42,10 @@ export function TenderForm({ project, existingCount, base, onClose }: { project:
   const [lotId, setLotId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  // Messages dictés pour la présentation : rattachés à l'appel d'offres une fois celui-ci créé.
+  const [voiceNotes, setVoiceNotes] = useState<VoiceNote[]>([]);
+  const attachVoice = useAttachVoiceNotes();
+  const addText = (text: string) => setDescription((d) => (d.trim() ? `${d.trim()}\n\n${text}` : text));
   const [origin, setOrigin] = useState<Tender["origin"]>("visit");
   const [deadline, setDeadline] = useState("");
   const [reminder, setReminder] = useState("3");
@@ -109,7 +115,12 @@ export function TenderForm({ project, existingCount, base, onClose }: { project:
         partnerIds: [...partnerIds],
         clauseIds: [...clauseIds],
       },
-      { onSuccess: (tender) => navigate(`${base}/ao/${tender.id}`) },
+      {
+        onSuccess: (tender) => {
+          if (voiceNotes.length) attachVoice.mutate({ ids: voiceNotes.map((n) => n.id), tenderId: tender.id });
+          navigate(`${base}/ao/${tender.id}`);
+        },
+      },
     );
   };
 
@@ -170,8 +181,21 @@ export function TenderForm({ project, existingCount, base, onClose }: { project:
               <input className="input" inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} placeholder={t("common.optional")} />
             </Field>
             <Field label={t("consultations.form.description")} hint={t("consultations.form.descriptionHint")} className="sm:col-span-2">
-              <textarea className="input h-auto py-2" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+              <textarea className="input h-auto py-2" rows={description.length > 240 ? 8 : 3} value={description} onChange={(e) => setDescription(e.target.value)} />
             </Field>
+            <div className="sm:col-span-2">
+              <VoiceDictation
+                orgId={org.id}
+                projectId={project.id}
+                context="tender_presentation"
+                hint={{ lot: lots.data?.find((l) => l.id === lotId)?.name, title, items: chosen.map((c) => c.label) }}
+                onNote={(note) => {
+                  setVoiceNotes((list) => [note, ...list]);
+                  if (note.text) addText(note.text);
+                }}
+              />
+              <VoiceNoteList notes={voiceNotes} onUse={(note) => addText(note.text)} onChange={(note) => setVoiceNotes((list) => list.map((n) => (n.id === note.id ? note : n)))} />
+            </div>
           </div>
 
           {lotId && (

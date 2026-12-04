@@ -121,7 +121,7 @@ export const fr: Dict = {
     margin: "Marge visée (%)",
     marginHint: "Sert à calculer le prix d'achat maximal. Jamais montré aux sous-traitants.",
     description: "Présentation des travaux",
-    descriptionHint: "Lue par tous les consultés, en tête de leur page.",
+    descriptionHint: "Lue par tous les consultés, en tête de leur page. Vous pouvez l'écrire ou la dicter, puis la corriger.",
     items: "Postes à chiffrer ({n} sur {total})",
     itemsHint: "La description de chaque poste est copiée telle quelle et ne bouge plus. Vos prix de vente et vos coûts ne sont jamais transmis.",
     noItems: "Ce lot ne contient aucun poste. Ajoutez-en dans le devis du chantier.",
