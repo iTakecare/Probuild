@@ -40,6 +40,8 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
   const { userId } = useAuth();
   const [d, setD] = useState<Draft>(() => (project ? fromProject(project) : blank(userId)));
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setD((prev) => ({ ...prev, [key]: value }));
+  // Tous les contrats ne fixent pas une date de fin : la date ne se saisit que si la case est cochée.
+  const [hasContractualEnd, setHasContractualEnd] = useState(() => !!project?.contractual_end_date);
   const partners = usePartners(org.id);
   const { canEdit } = useOrg();
   // Client encodé depuis cette fiche : créé dans le Carnet, choisi ici. Il figure dans la liste sans attendre son rechargement.
@@ -74,6 +76,7 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
     save.mutate(
       {
         ...d,
+        contractual_end_date: hasContractualEnd ? d.contractual_end_date : null,
         name: d.name.trim(),
         code: d.code.trim(),
         loge_org_slug: text(d.loge_org_slug),
@@ -92,7 +95,7 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
 
   return (
     <>
-    <DraftForm draftLabel="project" onSubmit={submit}>
+    <DraftForm draftLabel="project" draftLoose onSubmit={submit}>
       <div className={legend}>{t("projects.overview.summary")}</div>
       <div className={section}>
         <Field label={t("projects.name")} className="sm:col-span-2">
@@ -209,9 +212,24 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
         <Field label={t("projects.plannedEnd")}>
           <input className="input" type="date" value={d.planned_end_date ?? ""} onChange={(e) => set("planned_end_date", e.target.value || null)} />
         </Field>
-        <Field label={t("projects.contractualEnd")}>
-          <input className="input" type="date" value={d.contractual_end_date ?? ""} onChange={(e) => set("contractual_end_date", e.target.value || null)} />
-        </Field>
+        <div>
+          <label className="mb-1.5 flex items-center gap-2 text-xs font-medium text-muted">
+            <input
+              type="checkbox"
+              checked={hasContractualEnd}
+              onChange={(e) => {
+                setHasContractualEnd(e.target.checked);
+                if (!e.target.checked) set("contractual_end_date", null);
+              }}
+            />
+            {t("projects.contractualEnd")}
+          </label>
+          {hasContractualEnd ? (
+            <input className="input" type="date" aria-label={t("projects.contractualEndDate")} value={d.contractual_end_date ?? ""} onChange={(e) => set("contractual_end_date", e.target.value || null)} />
+          ) : (
+            <p className="flex h-10 items-center text-xs text-faint">{t("projects.contractualEndNone")}</p>
+          )}
+        </div>
         <Field label={t("projects.manager")} hint={t("projects.managerHelp")} className="sm:col-span-3">
           <select className="input" value={d.manager_user_id ?? ""} onChange={(e) => set("manager_user_id", e.target.value || null)}>
             <option value="">—</option>

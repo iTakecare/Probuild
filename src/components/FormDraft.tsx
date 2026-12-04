@@ -10,7 +10,7 @@ import { watchForm, type DraftOffer } from "@/lib/formDraft";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
-export function useFormDraft<T extends HTMLElement>(active: boolean, label: (root: HTMLElement) => string, keepWhenClosed?: () => boolean) {
+export function useFormDraft<T extends HTMLElement>(active: boolean, label: (root: HTMLElement) => string, keepWhenClosed?: () => boolean, loose = false) {
   const ref = useRef<T | null>(null);
   // Fermeture par la croix : la saisie est gardée ; par les boutons de la fenêtre (enregistrer, annuler) : oubliée.
   const keep = useRef(false);
@@ -21,7 +21,7 @@ export function useFormDraft<T extends HTMLElement>(active: boolean, label: (roo
     const root = ref.current;
     if (!active || !root) return;
     keep.current = false;
-    const watch = watchForm(root, () => latest.current.label(root), setOffer);
+    const watch = watchForm(root, () => latest.current.label(root), setOffer, { loose });
     return () => watch.stop(latest.current.keepWhenClosed ? latest.current.keepWhenClosed() : keep.current);
   }, [active]);
   return { ref, offer, keepOnClose: () => void (keep.current = true) };
@@ -49,11 +49,11 @@ export function DraftOfferBar({ offer, className }: { offer: DraftOffer | null; 
 }
 
 /** <form> de page dont la saisie se reprend après une page réactualisée ou quittée. Dans une fenêtre, il ne fait rien de plus. */
-export function DraftForm({ draftLabel, children, onSubmit, ...props }: FormHTMLAttributes<HTMLFormElement> & { draftLabel: string }) {
+export function DraftForm({ draftLabel, draftLoose, children, onSubmit, ...props }: FormHTMLAttributes<HTMLFormElement> & { draftLabel: string; /** L'adresse de la page désigne la fiche : une saisie gardée se retrouve même si le formulaire a changé depuis. */ draftLoose?: boolean }) {
   const [inDialog, setInDialog] = useState(true);
   const sent = useRef(0);
   // Une page quittée garde sa saisie, sauf juste après un envoi : c'est un enregistrement suivi d'un changement de page.
-  const { ref, offer } = useFormDraft<HTMLFormElement>(!inDialog, () => draftLabel, () => Date.now() - sent.current > 10_000);
+  const { ref, offer } = useFormDraft<HTMLFormElement>(!inDialog, () => draftLabel, () => Date.now() - sent.current > 10_000, draftLoose);
   useEffect(() => {
     setInDialog(!!ref.current?.closest('[role="dialog"]'));
   }, [ref]);

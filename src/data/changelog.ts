@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.8.1",
+    date: "2026-12-04",
+    title: "Fiche du chantier : la fin contractuelle devient une case à cocher",
+    items: [
+      "Tous les contrats ne fixent pas une date de fin. Dans la fiche d'un chantier, « Fin contractuelle » est maintenant une case : décochée, aucune date n'est demandée ni affichée ; cochée, le champ de date apparaît.",
+      "Un chantier qui a déjà une fin contractuelle garde sa case cochée et sa date. Décocher la case retire la date : le planning ne compte alors plus de retard par rapport au contrat.",
+      "Une fiche de chantier commencée avant une mise à jour de BuildFlow reste proposée à la reprise.",
+    ],
+  },
+  {
     version: "2.8.0",
     date: "2026-12-04",
     title: "Un nouveau client encodé directement depuis la fiche du chantier",

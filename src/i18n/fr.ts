@@ -189,6 +189,8 @@ export const fr: Dict = {
     startDate: "Début",
     plannedEnd: "Fin prévue",
     contractualEnd: "Fin contractuelle",
+    contractualEndDate: "Date de fin contractuelle",
+    contractualEndNone: "Pas de date de fin fixée au contrat.",
     vat: "TVA par défaut",
     reverseCharge: "Autoliquidation (travaux entre assujettis)",
     manager: "Gestionnaire du chantier",

@@ -198,8 +198,11 @@ export interface FormWatch {
 /**
  * Surveille un formulaire. `label` le distingue des autres formulaires de la page (titre de la fenêtre).
  * `onOffer` reçoit la saisie gardée à proposer, ou null quand il n'y a plus rien à proposer.
+ * `loose` : pour un formulaire de page dont l'adresse désigne déjà la fiche (nouveau chantier, réglages). Si l'état de
+ * départ a changé (un champ ajouté au formulaire par une nouvelle version), la dernière saisie gardée pour cette page
+ * est proposée quand même.
  */
-export function watchForm(root: HTMLElement, label: () => string, onOffer: (offer: DraftOffer | null) => void): FormWatch {
+export function watchForm(root: HTMLElement, label: () => string, onOffer: (offer: DraftOffer | null) => void, options?: { loose?: boolean }): FormWatch {
   guardUnload();
   const s = store();
   let key = "";
@@ -235,8 +238,37 @@ export function watchForm(root: HTMLElement, label: () => string, onOffer: (offe
       return null;
     }
   };
+  // Saisie retrouvée sous une autre clé (formulaire modifié depuis) : effacée une fois reprise ou ignorée.
+  let looseKey = "";
+  const readLoose = (): Stored | null => {
+    looseKey = "";
+    if (!s || !options?.loose) return null;
+    let best: Stored | null = null;
+    try {
+      const mine = `${PREFIX}${owner}.`;
+      const name = label();
+      for (const k of keysOf(s)) {
+        if (!k.startsWith(mine) || k === key) continue;
+        let v: Stored | null = null;
+        try {
+          v = JSON.parse(s.getItem(k) ?? "null") as Stored | null;
+        } catch {
+          v = null;
+        }
+        if (!v || !Array.isArray(v.entries) || v.path !== path || v.label !== name || Date.now() - v.at >= MAX_AGE) continue;
+        if (!best || v.at > best.at) {
+          best = v;
+          looseKey = k;
+        }
+      }
+    } catch {
+      return null;
+    }
+    return best;
+  };
   const forget = () => {
     try {
+      if (s && looseKey) s.removeItem(looseKey);
       if (s && key) s.removeItem(key);
       if (s && sentKey) s.removeItem(sentKey);
     } catch {
@@ -265,7 +297,7 @@ export function watchForm(root: HTMLElement, label: () => string, onOffer: (offe
   const check = () => {
     if (stopped || dirty || applying) return;
     rebase();
-    const stored = read();
+    const stored = read() ?? readLoose();
     if (!stored || same(stored.entries, baseline ?? [])) return onOffer(null);
     onOffer({
       at: stored.at,
@@ -281,6 +313,11 @@ export function watchForm(root: HTMLElement, label: () => string, onOffer: (offe
         dirty = true;
         count(true);
         save();
+        try {
+          if (s && looseKey && looseKey !== key) s.removeItem(looseKey);
+        } catch {
+          // stockage indisponible
+        }
       },
       dismiss: () => {
         forget();
