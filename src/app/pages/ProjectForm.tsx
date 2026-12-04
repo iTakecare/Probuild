@@ -1,13 +1,15 @@
 /** Formulaire d'un chantier, commun à la création et à la modification. */
 import { useState, type FormEvent } from "react";
 import { t } from "@/i18n";
-import { useCurrentOrg } from "@/app/org";
+import { Plus } from "lucide-react";
+import { useCurrentOrg, useOrg } from "@/app/org";
 import { useAuth } from "@/app/auth";
 import { useCountrySetting, useLogeProperties, useOrgUsers, usePartners, usePriceRegions, usePriceWorkTypes, useSaveProject } from "@/app/api";
-import { PROJECT_STATUSES, type Project } from "@/domain/types";
+import { PROJECT_STATUSES, type Partner, type Project } from "@/domain/types";
 import { fmtNum } from "@/lib/format";
 import { ErrorNote, Field } from "@/components/ui";
 import { DraftForm } from "@/components/FormDraft";
+import { NewClientModal } from "./NewClientModal";
 
 type Draft = Pick<
   Project,
@@ -39,6 +41,13 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
   const [d, setD] = useState<Draft>(() => (project ? fromProject(project) : blank(userId)));
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setD((prev) => ({ ...prev, [key]: value }));
   const partners = usePartners(org.id);
+  const { canEdit } = useOrg();
+  // Client encodé depuis cette fiche : créé dans le Carnet, choisi ici. Il figure dans la liste sans attendre son rechargement.
+  const [addingClient, setAddingClient] = useState(false);
+  const [added, setAdded] = useState<Partner[]>([]);
+  const clients = [...(partners.data ?? []), ...added.filter((a) => !(partners.data ?? []).some((p) => p.id === a.id))]
+    .filter((p) => p.kind === "client" && (p.status !== "archived" || p.id === d.client_partner_id))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const regions = usePriceRegions(org.id);
   const workTypes = usePriceWorkTypes(org.id);
   const users = useOrgUsers(org.id);
@@ -82,6 +91,7 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
   const legend = "eyebrow mb-3 mt-6 first:mt-0";
 
   return (
+    <>
     <DraftForm draftLabel="project" onSubmit={submit}>
       <div className={legend}>{t("projects.overview.summary")}</div>
       <div className={section}>
@@ -91,16 +101,24 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
         <Field label={`${t("projects.code")} (${t("common.optional")})`}>
           <input className="input" value={d.code} onChange={(e) => set("code", e.target.value)} />
         </Field>
-        <Field label={t("projects.client")}>
-          <select className="input" value={d.client_partner_id ?? ""} onChange={(e) => set("client_partner_id", e.target.value || null)}>
-            <option value="">{t("projects.noClient")}</option>
-            {(partners.data ?? []).filter((p) => p.kind === "client" && p.status !== "archived").map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <div className="flex items-end gap-2">
+          <Field label={t("projects.client")} className="min-w-0 flex-1">
+            <select className="input" value={d.client_partner_id ?? ""} onChange={(e) => set("client_partner_id", e.target.value || null)}>
+              <option value="">{t("projects.noClient")}</option>
+              {clients.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {canEdit && (
+            <button type="button" className="btn-outline shrink-0" onClick={() => setAddingClient(true)} title={t("projects.newClientHelp")}>
+              <Plus className="h-4 w-4" />
+              {t("projects.newClientShort")}
+            </button>
+          )}
+        </div>
         <Field label={t("projects.status")}>
           <select className="input" value={d.status} onChange={(e) => set("status", e.target.value as Draft["status"])}>
             {PROJECT_STATUSES.map((s) => (
@@ -248,5 +266,18 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
         </div>
       </div>
     </DraftForm>
+    {/* Hors du formulaire du chantier : la fenêtre a son propre formulaire. */}
+    {addingClient && (
+      <NewClientModal
+        partners={partners.data ?? []}
+        onClose={() => setAddingClient(false)}
+        onPicked={(p) => {
+          setAdded((list) => [...list.filter((x) => x.id !== p.id), p]);
+          set("client_partner_id", p.id);
+          setAddingClient(false);
+        }}
+      />
+    )}
+    </>
   );
 }

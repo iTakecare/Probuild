@@ -12,6 +12,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.8.0",
+    date: "2026-12-04",
+    title: "Un nouveau client encodé directement depuis la fiche du chantier",
+    items: [
+      "Fiche d'un chantier (création et modification) : à côté de la liste « Client », le bouton « Nouveau » ouvre une fenêtre pour encoder le client sans quitter la fiche. Il est créé dans le Carnet et choisi tout de suite pour le chantier ; ce que vous aviez déjà saisi dans la fiche du chantier reste en place.",
+      "Mêmes aides que dans le Carnet : pour une entreprise, le numéro de TVA suffit, BuildFlow retrouve le nom, l'adresse et les coordonnées. Pour un particulier, décochez « Entreprise » et encodez son nom.",
+      "Si le numéro de TVA est déjà dans le Carnet, BuildFlow le signale et propose de choisir la fiche existante plutôt que d'en créer une seconde.",
+    ],
+  },
+  {
     version: "2.7.0",
     date: "2026-12-04",
     title: "Une saisie commencée ne se perd plus, dans toutes les fenêtres et tous les formulaires",

@@ -1,7 +1,7 @@
 /** Carnet de l'entreprise : clients, sous-traitants (classés par métier), architectes, fournisseurs (§ 4.2). */
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, BookUser, Building2, Plus, Search } from "lucide-react";
+import { BookUser, Plus, Search } from "lucide-react";
 import { t } from "@/i18n";
 import { useCurrentOrg, useOrg } from "@/app/org";
 import { usePartnerTrades, usePartners, useSavePartner, useTrades } from "@/app/api";
@@ -13,6 +13,7 @@ import { formatIban, formatPhone } from "@/lib/contactFormat";
 import { endpointText, peppolEndpoint } from "@/modules/finances/ubl";
 import { PeppolStatus } from "@/modules/finances/PeppolStatus";
 import { useCompanyLookup } from "@/app/companyLookup";
+import { CompanyLookupNote } from "@/app/CompanyLookupNote";
 import type { CompanyInfo } from "@/lib/companyLookup";
 
 type Draft = Pick<Partner, "kind" | "is_company" | "name" | "contact_name" | "vat" | "email" | "phone" | "address" | "postal_code" | "city" | "iban" | "peppol_id" | "is_general" | "status" | "notes"> & {
@@ -241,34 +242,7 @@ export function Partners() {
                         <input className="input num" placeholder="BE0123.456.749" value={draft.vat} onChange={(e) => set("vat", e.target.value)} autoFocus={!draft.id && !draft.name} />
                       </Field>
                       {/* Ce que les registres publics disent de ce numéro. */}
-                      {lookup.pending ? (
-                        <p className="mt-1.5 text-xs text-faint">{t("partners.lookup.searching")}</p>
-                      ) : lookup.company ? (
-                        <div className="mt-1.5 text-xs">
-                          <p className="flex items-start gap-1.5 text-ok">
-                            <Building2 className="mt-px h-3.5 w-3.5 shrink-0" />
-                            <span>
-                              {t(`partners.lookup.source.${lookup.result?.source ?? "kbo"}`)} {[lookup.company.name, lookup.company.address, [lookup.company.postal_code, lookup.company.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}
-                            </span>
-                          </p>
-                          {lookup.company.active === false && (
-                            <p className="mt-1 flex items-start gap-1.5 text-warn">
-                              <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" /> {t("partners.lookup.stopped")}
-                            </p>
-                          )}
-                          {differs && (
-                            <button type="button" className="mt-1 underline underline-offset-2 hover:no-underline" onClick={() => applyCompany(lookup.company!, true)}>
-                              {t("partners.lookup.apply")}
-                            </button>
-                          )}
-                        </div>
-                      ) : lookup.result?.status === "not_found" ? (
-                        <p className="mt-1.5 flex items-start gap-1.5 text-xs text-warn">
-                          <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" /> {t(`partners.lookup.notFound.${lookup.result.source ?? "kbo"}`)}
-                        </p>
-                      ) : lookup.result ? (
-                        <p className="mt-1.5 text-xs text-muted">{t("partners.lookup.unknown")}</p>
-                      ) : null}
+                      <CompanyLookupNote lookup={lookup} onApply={differs ? () => applyCompany(lookup.company!, true) : undefined} />
                     </div>
                     <div>
                       <Field label={t("partners.peppolId")} hint={draft.peppol_id.trim() ? undefined : deduced ? t("partners.peppolDeduced", { id: deduced }) : t("partners.peppolFromVat")}>
