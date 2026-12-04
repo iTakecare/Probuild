@@ -4,7 +4,7 @@
  *    « +33 6 12 34 56 78 ») : le pays suit l'indicatif saisi, et la valeur gardée est « +32 471 30 97 31 ».
  *  - IbanInput : majuscules et groupes de quatre en quittant le champ ; un numéro qui ne passe pas le contrôle est signalé.
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -36,14 +36,15 @@ export function PhoneInput({ value, onChange, defaultCountry, className, id, req
   const fallback = countryOf(defaultCountry);
   const [state, setState] = useState(() => split(value ?? "", fallback));
   // Valeur changée de l'extérieur (fiche ouverte, reprise d'un contact du carnet) : le champ se recale dessus.
-  const seen = useRef(value ?? "");
-  if ((value ?? "") !== seen.current) {
-    seen.current = value ?? "";
+  // (La dernière valeur connue est un état, pas une référence : un rendu abandonné par React ne doit pas la fausser.)
+  const [seen, setSeen] = useState(value ?? "");
+  if ((value ?? "") !== seen) {
+    setSeen(value ?? "");
     setState(split(value ?? "", state.country));
   }
   const emit = (national: string, country: CountryCode) => {
     const v = compose(national, country);
-    seen.current = v;
+    setSeen(v);
     onChange(v);
   };
   const countries = phoneCountries("fr");

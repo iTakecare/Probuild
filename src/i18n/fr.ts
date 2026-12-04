@@ -16,6 +16,11 @@ export const fr: Dict = {
     cancel: "Annuler",
     close: "Fermer",
     unsavedHint: "Saisie en cours : la fenêtre reste ouverte. Pour la fermer sans enregistrer, utilisez la croix.",
+    draft: {
+      found: "Une saisie non enregistrée du {when} a été retrouvée.",
+      resume: "Reprendre",
+      dismiss: "Ignorer",
+    },
     add: "Ajouter",
     create: "Créer",
     edit: "Modifier",

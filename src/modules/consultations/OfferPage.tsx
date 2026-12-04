@@ -13,6 +13,7 @@ import { fmtDate, fmtDateTime, fmtEur, fmtNum } from "@/lib/format";
 import { useTokenAction, useTokenTender } from "./api";
 import { Check2, parseNum } from "./shared";
 import type { TokenTender } from "./types";
+import { DraftForm } from "@/components/FormDraft";
 
 interface Line {
   unit: string;
@@ -335,7 +336,7 @@ function PriceForm({ data, submit, isChange, onCancel, onDone }: { data: TokenTe
   };
 
   return (
-    <form onSubmit={send} className="card p-5 sm:p-6" noValidate>
+    <DraftForm draftLabel="offer" onSubmit={send} className="card p-5 sm:p-6" noValidate>
       <h2 className="text-base font-semibold">{isChange ? t("consultations.offer.changeTitle") : t("consultations.offer.priceTitle")}</h2>
       <p className="mt-1 text-sm text-muted">{isChange ? t("consultations.offer.changeHint") : t("consultations.offer.priceHint")}</p>
 
@@ -459,7 +460,7 @@ function PriceForm({ data, submit, isChange, onCancel, onDone }: { data: TokenTe
           {submit.isPending ? t("common.saving") : isChange ? t("consultations.offer.sendChange") : t("consultations.offer.send")}
         </button>
       </div>
-    </form>
+    </DraftForm>
   );
 }
 

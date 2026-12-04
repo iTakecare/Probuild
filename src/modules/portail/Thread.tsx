@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { fmtDateTime } from "@/lib/format";
 import { ErrorNote } from "@/components/ui";
 import type { Message } from "./types";
+import { DraftForm } from "@/components/FormDraft";
 
 interface Props {
   messages: Message[];
@@ -63,7 +64,7 @@ export function Thread({ messages, userId, onSend, error, audience, extra, tag }
         })}
         <div ref={endRef} />
       </div>
-      <form onSubmit={submit} className="space-y-2 border-t border-line/70 p-3">
+      <DraftForm draftLabel="thread" onSubmit={submit} className="space-y-2 border-t border-line/70 p-3">
         <ErrorNote error={error} />
         {extra}
         <div className="flex items-end gap-2">
@@ -83,7 +84,7 @@ export function Thread({ messages, userId, onSend, error, audience, extra, tag }
             <span className="hidden sm:inline">{t("portail.messages.send")}</span>
           </button>
         </div>
-      </form>
+      </DraftForm>
     </div>
   );
 }

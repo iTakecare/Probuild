@@ -9,6 +9,7 @@ import { fmtDate, fmtDateTime, fmtEur } from "@/lib/format";
 import { Badge, ErrorNote, Field, Spinner } from "@/components/ui";
 import type { TokenActionProps } from "./TokenPage";
 import { validationTone, type ValidationOption } from "./types";
+import { DraftForm } from "@/components/FormDraft";
 
 interface Info {
   id: string;
@@ -82,7 +83,7 @@ export function ValidationAction({ token, info: link }: TokenActionProps) {
       {!open && !mine && <p className="mt-5 rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("portail.validations.closed")}</p>}
 
       {open && (
-        <form onSubmit={submit} className="mt-5 space-y-4">
+        <DraftForm draftLabel="validation" onSubmit={submit} className="mt-5 space-y-4">
           {(v.options ?? []).length > 0 && !refusing && (
             <fieldset className="space-y-2">
               <legend className="mb-1.5 text-xs font-medium text-muted">{t("portail.validations.pickOption")}</legend>
@@ -120,7 +121,7 @@ export function ValidationAction({ token, info: link }: TokenActionProps) {
             </button>
           </div>
           <p className="text-xs text-faint">{t("portail.validations.proof")}</p>
-        </form>
+        </DraftForm>
       )}
     </div>
   );

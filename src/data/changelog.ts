@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.7.0",
+    date: "2026-12-04",
+    title: "Une saisie commencée ne se perd plus, dans toutes les fenêtres et tous les formulaires",
+    items: [
+      "Partout où l'on encode : ce que vous tapez dans une fenêtre ou un formulaire est gardé sur l'appareil au fil de la frappe. Si la page est réactualisée, si le navigateur se ferme ou si vous fermez la fenêtre par la croix, BuildFlow vous le dit à la réouverture : « Une saisie non enregistrée a été retrouvée », avec « Reprendre » pour la remettre dans les champs ou « Ignorer » pour l'oublier.",
+      "Cela vaut pour une nouvelle fiche comme pour une fiche existante : la saisie retrouvée n'est proposée que sur la fiche où elle a été tapée, et rien n'est enregistré tant que vous n'avez pas cliqué sur le bouton d'enregistrement.",
+      "Les boutons « Annuler » et d'enregistrement d'une fenêtre oublient la saisie gardée ; la croix la garde. Les formulaires de page sont couverts aussi : nouveau chantier, réglages de l'entreprise, message et validation du portail, offre de prix d'un sous-traitant.",
+      "Avant de quitter ou de réactualiser une page où une saisie n'est pas enregistrée, le navigateur demande confirmation.",
+      "Ce qui n'est jamais gardé : les mots de passe et les fichiers joints (à rechoisir). Les saisies gardées sont propres à votre compte et à l'appareil, effacées à la déconnexion et après sept jours.",
+      "Correction : en choisissant une fiche du Carnet dans une fenêtre (équipe du chantier, par exemple), son téléphone se recopie bien dans le champ.",
+    ],
+  },
+  {
     version: "2.6.0",
     date: "2026-12-04",
     title: "Carnet : la fiche se remplit depuis le numéro de TVA, et une fiche commencée ne se perd plus",

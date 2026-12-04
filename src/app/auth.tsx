@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { isAuthRetryableFetchError, type Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { clearAllDrafts, setDraftOwner } from "@/lib/formDraft";
 import { rememberedIdentity, type Identity } from "@/lib/offline/identity";
 import { isOnline, setAuthSuspended, subscribeNet } from "@/lib/offline/net";
 
@@ -45,12 +46,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data, error }) => {
       settled = true;
       window.clearTimeout(early);
+      if (data.session) setDraftOwner(data.session.user.id);
       setSession(data.session);
       // Jeton expiré et serveur injoignable : la session est toujours sur l'appareil, seule sa vérification attend.
       setFallback(!data.session && error && isAuthRetryableFetchError(error) ? rememberedIdentity() : null);
       setReady(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((evt, s) => {
+      // Les saisies non enregistrées gardées sur l'appareil sont propres à un compte, et effacées à la déconnexion.
+      if (s) setDraftOwner(s.user.id);
+      if (evt === "SIGNED_OUT") {
+        clearAllDrafts("buildflow.draft.");
+        setDraftOwner(null);
+      }
       setSession(s);
       if (s || evt === "SIGNED_OUT") setFallback(null);
     });

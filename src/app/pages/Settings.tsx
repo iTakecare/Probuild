@@ -13,6 +13,7 @@ import { EmailJournalCard } from "@/components/email";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { IbanInput, PhoneInput } from "@/components/PhoneInput";
 import { formatIban, formatPhone } from "@/lib/contactFormat";
+import { DraftForm } from "@/components/FormDraft";
 
 const EDITABLE_ROLES: OrgRole[] = ["admin", "works_manager", "site_manager", "accountant", "worker"];
 const COMPANY_FIELDS = ["name", "legal_form", "vat", "address", "postal_code", "city", "phone", "email", "iban", "bic", "website"] as const;
@@ -34,7 +35,7 @@ function CompanyCard({ org, isAdmin }: { org: Organization; isAdmin: boolean }) 
   return (
     <Card title={t("settings.company")}>
       <p className="mb-4 text-sm text-muted">{t("settings.companyHelp")}</p>
-      <form onSubmit={submit}>
+      <DraftForm draftLabel="settings" onSubmit={submit}>
         <fieldset disabled={!isAdmin} className="grid gap-4 sm:grid-cols-2">
           {COMPANY_FIELDS.map((f) => (
             <Field key={f} label={label[f]} className={f === "name" || f === "address" ? "sm:col-span-2" : undefined}>
@@ -59,7 +60,7 @@ function CompanyCard({ org, isAdmin }: { org: Organization; isAdmin: boolean }) 
             <span className="text-xs text-muted">{t("settings.onlyAdmin")}</span>
           )}
         </div>
-      </form>
+      </DraftForm>
     </Card>
   );
 }

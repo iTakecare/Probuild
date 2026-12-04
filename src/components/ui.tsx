@@ -7,6 +7,7 @@ import { Loader2, X, Hammer, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 import { errorMessage } from "@/lib/db";
+import { DraftOfferBar, useFormDraft } from "@/components/FormDraft";
 
 export function PageHeader({ title, subtitle, actions, back }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: ReactNode }) {
   return (
@@ -89,7 +90,12 @@ export function ErrorNote({ error }: { error: unknown }) {
   );
 }
 
-export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+/**
+ * Fenêtre. Toute saisie qu'on y fait est gardée sur l'appareil et reproposée si la page est réactualisée ou la
+ * fenêtre fermée par la croix (src/lib/formDraft.ts) ; `draft={false}` pour une fenêtre qui garde elle-même sa saisie.
+ */
+export function Modal({ open, onClose, title, children, footer, wide, draft = true }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean; draft?: boolean }) {
+  const saved = useFormDraft<HTMLDivElement>(open && draft, (root) => root.querySelector("h2")?.textContent ?? "");
   // Dès qu'on a saisi quelque chose dans la fenêtre, un clic à côté ou la touche Échap ne la ferme plus :
   // seuls la croix et les boutons de la fenêtre le font. Une saisie ne se perd pas sur un clic maladroit.
   const touched = useRef(false);
@@ -116,6 +122,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6" onMouseDown={() => (touched.current ? setNudge(true) : onClose())}>
       <div
         className={cn("flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-surface shadow-pop sm:rounded-2xl", wide ? "sm:max-w-3xl" : "sm:max-w-lg")}
+        ref={saved.ref}
         onMouseDown={(e) => e.stopPropagation()}
         onInputCapture={mark}
         onChangeCapture={mark}
@@ -124,10 +131,19 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
       >
         <header className="flex items-center justify-between gap-3 border-b border-line/70 px-5 py-3.5">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button type="button" className="btn-ghost h-8 w-8 px-0" onClick={onClose} aria-label={t("common.close")}>
+          <button
+            type="button"
+            className="btn-ghost h-8 w-8 px-0"
+            onClick={() => {
+              saved.keepOnClose();
+              onClose();
+            }}
+            aria-label={t("common.close")}
+          >
             <X className="h-4 w-4" />
           </button>
         </header>
+        <DraftOfferBar offer={saved.offer} className="border-b border-line/70" />
         {nudge && <p className="border-b border-line/70 bg-warn/15 px-5 py-2 text-xs text-warn">{t("common.unsavedHint")}</p>}
         <div className="overflow-y-auto p-5">{children}</div>
         {footer && <footer className="flex items-center justify-end gap-2 border-t border-line/70 px-5 py-3.5">{footer}</footer>}

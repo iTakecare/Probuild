@@ -207,7 +207,7 @@ export function Partners() {
         </div>
       )}
 
-      <Modal open={!!draft} onClose={close} title={draft?.id ? t("partners.edit") : t("partners.new")} wide>
+      <Modal open={!!draft} onClose={close} title={draft?.id ? t("partners.edit") : t("partners.new")} wide draft={!!draft?.id}>
         {draft && (
           <form onSubmit={submit} className="space-y-4">
             <fieldset disabled={!canEdit} className="space-y-4">

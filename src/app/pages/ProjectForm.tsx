@@ -7,6 +7,7 @@ import { useCountrySetting, useLogeProperties, useOrgUsers, usePartners, usePric
 import { PROJECT_STATUSES, type Project } from "@/domain/types";
 import { fmtNum } from "@/lib/format";
 import { ErrorNote, Field } from "@/components/ui";
+import { DraftForm } from "@/components/FormDraft";
 
 type Draft = Pick<
   Project,
@@ -81,7 +82,7 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
   const legend = "eyebrow mb-3 mt-6 first:mt-0";
 
   return (
-    <form onSubmit={submit}>
+    <DraftForm draftLabel="project" onSubmit={submit}>
       <div className={legend}>{t("projects.overview.summary")}</div>
       <div className={section}>
         <Field label={t("projects.name")} className="sm:col-span-2">
@@ -246,6 +247,6 @@ export function ProjectForm({ project, onSaved, onCancel }: { project?: Project;
           </button>
         </div>
       </div>
-    </form>
+    </DraftForm>
   );
 }
