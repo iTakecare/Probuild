@@ -4,6 +4,7 @@
  */
 import { t } from "@/i18n";
 import { fmtDate, fmtEur, fmtNum } from "@/lib/format";
+import { formatPhone } from "@/lib/contactFormat";
 import type { Organization } from "@/domain/types";
 import type { Quote, SnapshotLine } from "./types";
 
@@ -71,7 +72,7 @@ export function quoteHtml(q: Quote, ctx: PrintContext): string {
   if (!s) return "";
   const { org } = ctx;
   const ref = `${q.number}-v${q.version}`;
-  const orgLines = [org.address, [org.postal_code, org.city].filter(Boolean).join(" "), org.vat && t("devis.print.vat", { vat: org.vat }), org.phone, org.email].filter(Boolean);
+  const orgLines = [org.address, [org.postal_code, org.city].filter(Boolean).join(" "), org.vat && t("devis.print.vat", { vat: org.vat }), formatPhone(org.phone, org.country), org.email].filter(Boolean);
   const c = s.client;
   const clientLines = c ? [c.contact_name !== c.name ? c.contact_name : "", c.address, [c.postal_code, c.city].filter(Boolean).join(" "), c.vat && t("devis.print.vat", { vat: c.vat })].filter(Boolean) : [];
   const site = [s.project.address, [s.project.postal_code, s.project.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");

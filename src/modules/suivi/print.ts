@@ -4,6 +4,7 @@
  */
 import { t } from "@/i18n";
 import { fmtDate, fmtEur, fmtPct } from "@/lib/format";
+import { formatPhone } from "@/lib/contactFormat";
 import type { Item, Lot, Organization, Partner, Project } from "@/domain/types";
 import { itemTotal, lineAmount, retainedPct, statementTotals } from "./calc";
 import type { ProgressLine, ProgressStatement, Reception, Reserve, Signature } from "./types";
@@ -36,7 +37,7 @@ td{padding:5px 6px;border-bottom:1px solid #e3e3df;vertical-align:top}
 `;
 
 const orgBlock = (org: Organization) => {
-  const l = [org.address, [org.postal_code, org.city].filter(Boolean).join(" "), org.vat ? t("suivi.print.vat", { vat: org.vat }) : "", org.phone, org.email].filter(Boolean);
+  const l = [org.address, [org.postal_code, org.city].filter(Boolean).join(" "), org.vat ? t("suivi.print.vat", { vat: org.vat }) : "", formatPhone(org.phone, org.country), org.email].filter(Boolean);
   return `<div><strong style="font-size:13pt">${esc(org.name)}</strong><div class="small muted">${l.map(esc).join("<br>")}</div></div>`;
 };
 const siteLine = (p: Project) => [p.address, [p.postal_code, p.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");

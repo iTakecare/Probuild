@@ -7,6 +7,10 @@ import { useCurrentOrg, useOrg } from "@/app/org";
 import { usePartnerTrades, usePartners, useSavePartner, useTrades } from "@/app/api";
 import { PARTNER_KINDS, type Partner, type PartnerKind } from "@/domain/types";
 import { Badge, EmptyState, ErrorNote, Field, Modal, PageHeader, Spinner } from "@/components/ui";
+import { IbanInput, PhoneInput } from "@/components/PhoneInput";
+import { formatIban, formatPhone } from "@/lib/contactFormat";
+// Adresse Peppol déduite du numéro de TVA : la même règle que celle de la facture électronique.
+import { endpointText, peppolEndpoint } from "@/modules/finances/ubl";
 
 type Draft = Pick<Partner, "kind" | "is_company" | "name" | "contact_name" | "vat" | "email" | "phone" | "address" | "postal_code" | "city" | "iban" | "peppol_id" | "is_general" | "status" | "notes"> & {
   id?: string;
@@ -52,9 +56,12 @@ export function Partners() {
     e.preventDefault();
     if (!draft) return;
     const { tradeIds, id, ...values } = draft;
-    save.mutate({ partner: { ...values, name: values.name.trim(), org_id: org.id, ...(id ? { id } : {}) }, tradeIds: values.kind === "subcontractor" ? tradeIds : [] }, { onSuccess: close });
+    save.mutate({ partner: { ...values, name: values.name.trim(), phone: formatPhone(values.phone, org.country), iban: formatIban(values.iban), org_id: org.id, ...(id ? { id } : {}) }, tradeIds: values.kind === "subcontractor" ? tradeIds : [] }, { onSuccess: close });
   };
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => (d ? { ...d, [key]: value } : d));
+
+  // Sans identifiant saisi, la facture électronique part vers l'adresse déduite du numéro de TVA : on la montre.
+  const deduced = draft?.is_company ? endpointText(peppolEndpoint({ name: draft.name, vat: draft.vat, address: "", postal_code: "", city: "", country: org.country || "BE", peppol_id: "" })) : "";
 
   const newButton = canEdit && (
     <button type="button" className="btn-accent" onClick={() => setDraft({ ...blank })}>
@@ -96,7 +103,7 @@ export function Partners() {
                   {p.status !== "active" && <Badge tone={p.status === "pending" ? "warn" : "neutral"}>{t(`partners.statuses.${p.status}`)}</Badge>}
                 </div>
                 <div className="mt-0.5 truncate text-xs text-muted">
-                  {[p.contact_name, p.email, p.phone, [p.postal_code, p.city].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
+                  {[p.contact_name, p.email, formatPhone(p.phone, p.country || org.country), [p.postal_code, p.city].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
                 </div>
               </div>
               <div className="flex max-w-full flex-wrap gap-1">
@@ -146,7 +153,7 @@ export function Partners() {
                   <input className="input" type="email" value={draft.email} onChange={(e) => set("email", e.target.value)} />
                 </Field>
                 <Field label={t("common.phone")}>
-                  <input className="input" value={draft.phone} onChange={(e) => set("phone", e.target.value)} />
+                  <PhoneInput value={draft.phone} onChange={(v) => set("phone", v)} defaultCountry={org.country} />
                 </Field>
                 <Field label={t("common.address")} className="sm:col-span-2">
                   <input className="input" value={draft.address} onChange={(e) => set("address", e.target.value)} />
@@ -162,11 +169,11 @@ export function Partners() {
                     <Field label={t("partners.vat")}>
                       <input className="input" value={draft.vat} onChange={(e) => set("vat", e.target.value)} />
                     </Field>
-                    <Field label={t("partners.peppolId")}>
-                      <input className="input" value={draft.peppol_id} onChange={(e) => set("peppol_id", e.target.value)} />
+                    <Field label={t("partners.peppolId")} hint={draft.peppol_id.trim() ? undefined : deduced ? t("partners.peppolDeduced", { id: deduced }) : t("partners.peppolFromVat")}>
+                      <input className="input num" placeholder={deduced || "0208:…"} value={draft.peppol_id} onChange={(e) => set("peppol_id", e.target.value)} />
                     </Field>
                     <Field label={t("partners.iban")} className="sm:col-span-2">
-                      <input className="input" value={draft.iban} onChange={(e) => set("iban", e.target.value)} />
+                      <IbanInput value={draft.iban} onChange={(v) => set("iban", v)} />
                     </Field>
                   </>
                 )}

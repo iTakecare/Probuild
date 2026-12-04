@@ -6,9 +6,10 @@ import { daysLate, invoiceHtml, num, toCsv, type Cell, type Party, type PrintLab
 import { entriesCsv, purchaseEntry, saleEntry, selectPeriod, winbooksAct, winbooksCsf, type AccountingSettings, type Entry, type ThirdParty } from "./accounting";
 import { checkUbl, invoiceUbl, ublFileName, type UblDocument, type UblIssue, type UblParty } from "./ubl";
 import type { Invoice, InvoiceLine, SupplierInvoice } from "./types";
+import { formatIban } from "@/lib/contactFormat";
 import type { ZipEntry } from "./zip";
 
-const sellerOf = (org: Organization): Party => ({ name: org.name, vat: org.vat, address: org.address, postal_code: org.postal_code, city: org.city, country: org.country || "BE", email: org.email, iban: org.iban, bic: org.bic });
+const sellerOf = (org: Organization): Party => ({ name: org.name, vat: org.vat, address: org.address, postal_code: org.postal_code, city: org.city, country: org.country || "BE", email: org.email, iban: formatIban(org.iban), bic: org.bic });
 const buyerOf = (p: Partner | undefined): Party => ({ name: p?.name ?? "", vat: p?.vat ?? "", address: p?.address ?? "", postal_code: p?.postal_code ?? "", city: p?.city ?? "", country: p?.country || "BE", email: p?.email, peppol_id: p?.peppol_id || null });
 
 const printLabels = (inv: Invoice): PrintLabels => ({
@@ -187,7 +188,7 @@ export function reminderText(inv: Invoice, org: Organization, client: Partner | 
     due: fmtDate(inv.due_date),
     days: daysLate(inv.due_date, todayIso()),
     amount: fmtEur(num(inv.total_incl) - num(inv.paid_amount)),
-    iban: org.iban,
+    iban: formatIban(org.iban),
     communication: inv.structured_communication ?? "",
     org: org.name,
   };

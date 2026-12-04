@@ -6,6 +6,7 @@ import { useOrg } from "@/app/org";
 import { useLots, usePartners, useProjectMemberLots, useProjectMembers, useRemoveProjectMember, useSaveProjectMember, useTrades } from "@/app/api";
 import { PROJECT_ROLES, type Project, type ProjectMember, type ProjectRole } from "@/domain/types";
 import { Badge, Card, EmptyState, ErrorNote, Field, Modal, Spinner } from "@/components/ui";
+import { PhoneInput } from "@/components/PhoneInput";
 // Accès d'un intervenant à son espace, par lien personnel (module portail).
 import { MemberAccess } from "@/modules/portail/invitations";
 
@@ -169,7 +170,7 @@ export function ProjectTeam({ project }: { project: Project }) {
                 <input className="input" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
               </Field>
               <Field label={t("common.phone")}>
-                <input className="input" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
+                <PhoneInput value={draft.phone} onChange={(phone) => setDraft({ ...draft, phone })} />
               </Field>
             </div>
             {isSub && (

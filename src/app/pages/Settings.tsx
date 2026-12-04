@@ -11,6 +11,8 @@ import { Badge, Card, ErrorNote, Field, PageHeader, Spinner } from "@/components
 import { OrgInvitationsCard } from "@/modules/portail/invitations";
 import { EmailJournalCard } from "@/components/email";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
+import { IbanInput, PhoneInput } from "@/components/PhoneInput";
+import { formatIban, formatPhone } from "@/lib/contactFormat";
 
 const EDITABLE_ROLES: OrgRole[] = ["admin", "works_manager", "site_manager", "accountant", "worker"];
 const COMPANY_FIELDS = ["name", "legal_form", "vat", "address", "postal_code", "city", "phone", "email", "iban", "bic", "website"] as const;
@@ -27,7 +29,7 @@ function CompanyCard({ org, isAdmin }: { org: Organization; isAdmin: boolean }) 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setSaved(false);
-    save.mutate({ id: org.id, ...d }, { onSuccess: () => setSaved(true) });
+    save.mutate({ id: org.id, ...d, phone: formatPhone(d.phone, org.country), iban: formatIban(d.iban) }, { onSuccess: () => setSaved(true) });
   };
   return (
     <Card title={t("settings.company")}>
@@ -36,7 +38,13 @@ function CompanyCard({ org, isAdmin }: { org: Organization; isAdmin: boolean }) 
         <fieldset disabled={!isAdmin} className="grid gap-4 sm:grid-cols-2">
           {COMPANY_FIELDS.map((f) => (
             <Field key={f} label={label[f]} className={f === "name" || f === "address" ? "sm:col-span-2" : undefined}>
-              <input className="input" required={f === "name"} value={d[f]} onChange={(e) => setD({ ...d, [f]: e.target.value })} />
+              {f === "phone" ? (
+                <PhoneInput value={d.phone} onChange={(phone) => setD({ ...d, phone })} defaultCountry={org.country} disabled={!isAdmin} />
+              ) : f === "iban" ? (
+                <IbanInput value={d.iban} onChange={(iban) => setD({ ...d, iban })} disabled={!isAdmin} />
+              ) : (
+                <input className="input" required={f === "name"} value={d[f]} onChange={(e) => setD({ ...d, [f]: e.target.value })} />
+              )}
             </Field>
           ))}
         </fieldset>

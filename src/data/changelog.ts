@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.4.0",
+    date: "2026-12-04",
+    title: "Téléphones et numéros de compte toujours écrits de la même façon, identifiant Peppol déduit de la TVA",
+    items: [
+      "Téléphone : devant le numéro, une liste des pays avec drapeau, nom et indicatif (Belgique, France, Pays-Bas, Luxembourg et Allemagne en tête). Vous tapez le numéro comme vous voulez, « 0471/30.97.31 » ou « 0032 471 30 97 31 » : il est gardé et affiché « +32 471 30 97 31 ». Un indicatif tapé ou collé, « +33 6… », choisit le pays tout seul.",
+      "Numéro de compte : l'IBAN passe en majuscules, par groupes de quatre (« BE57 0689 4552 7735 »), quelle que soit la saisie. Un numéro qui ne passe pas le contrôle d'un IBAN est signalé, sans bloquer l'enregistrement.",
+      "Cette écriture vaut dans le Carnet, l'équipe d'un chantier et les coordonnées de l'entreprise, ainsi que sur les devis, les rapports et les factures imprimés. Les numéros déjà encodés s'affichent au bon format ; ils sont réécrits ainsi dès qu'une fiche est enregistrée.",
+      "Carnet, identifiant Peppol : pour une société, laissez le champ vide. BuildFlow le déduit du numéro de TVA (pour une société belge, 0208 suivi du numéro d'entreprise) et l'affiche sous le champ. Il ne reste à le saisir que si le client a une autre adresse Peppol.",
+    ],
+  },
+  {
     version: "2.3.0",
     date: "2026-12-04",
     title: "Apparence claire ou sombre, fichier d'exemple pour la liste de prix",
