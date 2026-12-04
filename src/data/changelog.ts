@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.9.0",
+    date: "2026-12-04",
+    title: "Devis par emplacement, bibliothèque sans doublons, attribution qui s'annule",
+    items: [
+      "Bibliothèque : l'import d'une liste de prix n'ajoute que les postes qui n'y sont pas encore. Un poste est reconnu à son code, ou à son libellé, son unité et sa catégorie (majuscules, accents et espaces ne comptent pas). La fenêtre d'import dit combien de lignes sont déjà connues, et propose, sans jamais le faire d'office, de reporter les prix qui ont changé. Les doublons déjà présents sont signalés en haut de la bibliothèque.",
+      "Devis : les lots portent les noms de la bibliothèque. Dans l'en-tête de chaque lot, la liste « Bibliothèque » donne au lot le nom d'une de vos catégories ; sur un chantier vide, un bouton crée d'un coup un lot par catégorie. La liste « Métier », à côté, sert seulement à proposer les sous-traitants à consulter : elle ne renomme pas le lot.",
+      "Devis : chaque poste a son emplacement (« ch2 », « WC »). Depuis la bibliothèque, un même poste se prend plusieurs fois, une ligne par emplacement avec sa quantité ; dans le tableau, l'emplacement se tape à côté du libellé, et dupliquer une ligne prépare le même poste pour un autre emplacement. L'emplacement s'affiche partout après le libellé : devis imprimé, appels d'offres, suivi, factures.",
+      "Devis : la quantité peut se détailler par un métré, dans la fiche du poste. Chaque ligne multiplie un nombre par les dimensions remplies (longueur, largeur, hauteur), les baies se déduisent par une ligne « en moins », et le total devient la quantité.",
+      "Consultations : en attribuant un lot, vous pouvez prévenir le sous-traitant retenu par e-mail, et son message de confirmation reste disponible dans la fiche de l'appel d'offres. Il entre d'office dans l'équipe du chantier, sur le lot attribué.",
+      "Consultations : une attribution s'annule. La consultation est rouverte, les offres reçues redeviennent en lice, vous pouvez consulter d'autres entreprises puis attribuer à nouveau. Le bon de commande est annulé, le coût budgété d'avant revient et le sous-traitant quitte l'équipe du chantier s'il y était entré par cette attribution.",
+    ],
+  },
+  {
     version: "2.8.1",
     date: "2026-12-04",
     title: "Fiche du chantier : la fin contractuelle devient une case à cocher",

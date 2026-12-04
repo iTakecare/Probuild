@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 import { useOrg } from "@/app/org";
 import { useItems, useLots, usePartners, usePriceRegions, usePriceWorkTypes, useProjectAudit, useProjectTotals, useTrades } from "@/app/api";
 import { fmtDate, fmtDateTime, fmtEur, fmtNum, fmtPct } from "@/lib/format";
-import type { Project } from "@/domain/types";
+import { itemTitle, type Project } from "@/domain/types";
 import { Badge, Card, ErrorNote, Modal, Spinner, Stat } from "@/components/ui";
 import { ProjectForm } from "@/app/pages/ProjectForm";
 
@@ -129,7 +129,7 @@ export function ProjectOverview({ project }: { project: Project }) {
                           {rows.map((r) => (
                             <tr key={r.id} className="border-t border-line/50">
                               <td className="num py-1.5 pr-3 text-xs text-muted">{r.code}</td>
-                              <td className={r.parent_id ? "py-1.5 pl-4 pr-3" : "py-1.5 pr-3"}>{r.label}</td>
+                              <td className={r.parent_id ? "py-1.5 pl-4 pr-3" : "py-1.5 pr-3"}>{itemTitle(r)}</td>
                               <td className="num py-1.5 pr-3 text-right">
                                 {fmtNum(Number(r.quantity), 2)} {r.unit}
                               </td>

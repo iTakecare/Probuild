@@ -23,6 +23,9 @@ export interface Tender {
   sent_at: string | null;
   awarded_offer_id: Id | null;
   awarded_at: string | null;
+  /** Dernière annulation d'attribution (la consultation a été rouverte). */
+  reopened_at: string | null;
+  reopened_reason: string;
   created_at: string;
 }
 
@@ -60,6 +63,8 @@ export interface TenderInvitation {
   last_reminder_at: string | null;
   reminder_count: number;
   not_retained_notified_at: string | null;
+  /** Date à laquelle le sous-traitant retenu a été prévenu. */
+  awarded_notified_at: string | null;
   created_at: string;
 }
 

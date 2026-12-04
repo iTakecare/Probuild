@@ -1,26 +1,36 @@
 /**
- * Attribution (§ 4.7, 5.4) : l'offre retenue, le bon de commande en brouillon (rien n'est envoyé), le coût attribué
- * reporté dans le budget du lot, et les documents obligatoires demandés au sous-traitant.
+ * Attribution (§ 4.7, 5.4) : l'offre retenue, le bon de commande en brouillon, le coût attribué reporté dans le budget
+ * du lot, les documents obligatoires demandés au sous-traitant, son entrée dans l'équipe du chantier et, si on le
+ * demande, l'e-mail qui le prévient que son offre est retenue.
  * Un document manquant ou expiré n'empêche pas d'attribuer, mais il est signalé et doit être reconnu.
  */
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { t } from "@/i18n";
 import { useCurrentOrg } from "@/app/org";
-import type { Partner } from "@/domain/types";
+import type { Partner, Project } from "@/domain/types";
 import { Badge, ErrorNote, Modal } from "@/components/ui";
 import { fmtDate, fmtEur, fmtNum, todayIso } from "@/lib/format";
-import { useAward, usePartnerDocuments } from "./api";
+import { errorMessage } from "@/lib/db";
+import { sendEmail, useEmailConfigured } from "@/components/email";
+import { useAward, useMarkAwardNotified, usePartnerDocuments } from "./api";
+import { awardMessage } from "./messages";
 import { requirementState, type ComparisonColumn } from "./logic";
 import { Check2, COMPLIANCE_TONE } from "./shared";
 import { DOCUMENT_KINDS, type DocumentRequirement, type Tender } from "./types";
 
 const DEFAULT_KINDS = ["onss_30bis", "fiscal_30bis", "rc_pro"];
 
-export function AwardModal({ tender, column, partner, lotName, onClose }: { tender: Tender; column: ComparisonColumn; partner: Partner | null; lotName: string; onClose: () => void }) {
+export function AwardModal({ project, tender, column, partner, lotName, onClose }: { project: Project; tender: Tender; column: ComparisonColumn; partner: Partner | null; lotName: string; onClose: () => void }) {
   const org = useCurrentOrg();
   const docs = usePartnerDocuments(org.id);
   const award = useAward(tender);
+  const emailOn = useEmailConfigured();
+  const markNotified = useMarkAwardNotified();
+  const email = partner?.email?.trim() ?? "";
+  const canNotify = !!emailOn.data && email !== "";
+  const [notify, setNotify] = useState(true);
+  const [notifyError, setNotifyError] = useState<string | null>(null);
   const [createOrder, setCreateOrder] = useState(true);
   const [updateBudget, setUpdateBudget] = useState(true);
   const [kinds, setKinds] = useState<Set<string>>(new Set(DEFAULT_KINDS));
@@ -31,7 +41,25 @@ export function AwardModal({ tender, column, partner, lotName, onClose }: { tend
   const blocking = [...kinds].filter((k) => ["missing", "expired", "to_validate"].includes(stateOf(k).state));
   const needsAck = blocking.length > 0 || !column.complete;
 
-  const confirm = () => award.mutate({ offerId: column.offer.id, createOrder, updateBudget, documentKinds: [...kinds] }, { onSuccess: onClose });
+  const confirm = async () => {
+    try {
+      await award.mutateAsync({ offerId: column.offer.id, createOrder, updateBudget, documentKinds: [...kinds] });
+    } catch {
+      return; // l'erreur est affichée sous le formulaire
+    }
+    if (notify && canNotify) {
+      const message = awardMessage({ orgName: org.name, projectName: project.name, projectCity: project.city, tenderTitle: tender.title, deadline: tender.deadline, contact: partner?.contact_name ?? "" }, fmtEur(column.total), lotName);
+      try {
+        await sendEmail({ orgId: org.id, projectId: project.id, kind: "consultation_attribution", to: email, toName: partner?.contact_name ?? "", subject: message.subject, body: message.body });
+        await markNotified.mutateAsync(column.invitation.id);
+      } catch (e) {
+        // L'attribution est faite : on le dit, et le message se renvoie depuis la fiche.
+        setNotifyError(errorMessage(e));
+        return;
+      }
+    }
+    onClose();
+  };
 
   return (
     <Modal
@@ -42,11 +70,13 @@ export function AwardModal({ tender, column, partner, lotName, onClose }: { tend
       footer={
         <>
           <button type="button" className="btn-ghost" onClick={onClose}>
-            {t("common.cancel")}
+            {t(notifyError ? "common.close" : "common.cancel")}
           </button>
-          <button type="button" className="btn-accent" disabled={award.isPending || docs.isLoading || (needsAck && !aware)} onClick={confirm}>
-            {award.isPending ? t("common.saving") : t("consultations.award.confirm")}
-          </button>
+          {!notifyError && (
+            <button type="button" className="btn-accent" disabled={award.isPending || markNotified.isPending || docs.isLoading || (needsAck && !aware)} onClick={() => void confirm()}>
+              {award.isPending ? t("common.saving") : t("consultations.award.confirm")}
+            </button>
+          )}
         </>
       }
     >
@@ -127,7 +157,15 @@ export function AwardModal({ tender, column, partner, lotName, onClose }: { tend
             {t("consultations.award.aware")}
           </Check2>
         )}
+        <div className="space-y-1 rounded-xl border border-line p-3">
+          <Check2 checked={notify && canNotify} onChange={setNotify} disabled={!canNotify}>
+            {t("consultations.award.notify", { name: partner?.name ?? "—" })}
+            <span className="block text-xs text-muted">{canNotify ? t("consultations.award.notifyHint", { email }) : t(email ? "consultations.award.notifyOff" : "consultations.award.notifyNoEmail")}</span>
+          </Check2>
+          <p className="pl-[1.625rem] text-xs text-muted">{t("consultations.award.team", { name: partner?.name ?? "—" })}</p>
+        </div>
         <p className="text-xs text-muted">{t("consultations.award.nothingSent")}</p>
+        {notifyError && <div className="rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm">{t("consultations.award.notifyFailed", { error: notifyError })}</div>}
         <ErrorNote error={award.error ?? docs.error} />
       </div>
     </Modal>

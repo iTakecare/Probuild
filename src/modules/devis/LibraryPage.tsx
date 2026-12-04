@@ -15,6 +15,7 @@ import { useAddLibraryItems, useDeleteLibraryItem, useLibrary, usePriceClassAdmi
 import { marginPct, parseNumber, round2 } from "./calc";
 import { detectHeader, readGrid, toImportRows } from "./importFile";
 import { downloadLibraryExample } from "./libraryExample";
+import { duplicateIds, planLibraryImport, type ImportPlan } from "./libraryMatch";
 import { IconButton, NumCell, TextCell } from "./parts";
 import type { LibraryItem, VatRate } from "./types";
 
@@ -67,16 +68,22 @@ function LibraryItems() {
   const [category, setCategory] = useState<string | null>(null);
   const [showInactive, setShowInactive] = useState(false);
   const [form, setForm] = useState<Form | null>(null);
-  const [incoming, setIncoming] = useState<{ fileName: string; rows: Partial<LibraryItem>[] } | null>(null);
+  const [incoming, setIncoming] = useState<{ fileName: string; plan: ImportPlan; updatePrices: boolean } | null>(null);
+  const [onlyDuplicates, setOnlyDuplicates] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const all = useMemo(() => library.data ?? [], [library.data]);
   const categories = useMemo(() => [...new Set(all.map((l) => l.category).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [all]);
+  // Postes présents plusieurs fois (même libellé, même unité, même catégorie) : signalés, jamais supprimés d'office.
+  const duplicates = useMemo(() => duplicateIds(all.filter((l) => l.active)), [all]);
   const shown = useMemo(() => {
     const q = plain(query.trim());
-    return all.filter((l) => (showInactive || l.active) && (!category || l.category === category) && (!q || plain(`${l.code} ${l.cctb_code} ${l.label} ${l.category}`).includes(q)));
-  }, [all, query, category, showInactive]);
+    return all
+      .filter((l) => (showInactive || l.active) && (!category || l.category === category) && (!q || plain(`${l.code} ${l.cctb_code} ${l.label} ${l.category}`).includes(q)) && (!onlyDuplicates || duplicates.has(l.id)))
+      .sort((a, b) => (onlyDuplicates ? a.label.localeCompare(b.label) : 0));
+  }, [all, query, category, showInactive, onlyDuplicates, duplicates]);
   const tradeLabel = (id: string | null) => (trades.data ?? []).find((x) => x.id === id)?.label ?? "";
   const set = (k: keyof Form, v: string | boolean) => setForm((f) => (f ? { ...f, [k]: v } : f));
 
@@ -104,7 +111,7 @@ function LibraryItems() {
     }
   };
 
-  /** Fichier de prix (Excel, CSV) : code, libellé, unité, prix, catégorie. Les codes déjà présents sont laissés tels quels. */
+  /** Fichier de prix (Excel, CSV) : code, libellé, unité, prix, catégorie. Seuls les postes absents de la bibliothèque sont proposés à l'ajout. */
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setError(null);
@@ -112,14 +119,27 @@ function LibraryItems() {
       const grid = await readGrid(file);
       const { headerRow, mapping } = detectHeader(grid);
       if (headerRow < 0) throw new Error("header");
-      const known = new Set(all.map((l) => l.code.trim().toLowerCase()).filter(Boolean));
-      const rows = toImportRows(grid, headerRow, mapping)
-        .filter((r) => !r.ref || !known.has(r.ref.trim().toLowerCase()))
-        .map((r) => ({ code: r.ref, label: r.label, unit: r.unit || "pce", base_price: r.unit_price ?? 0, category: r.lot, spec_description: r.description }));
-      setIncoming({ fileName: file.name, rows });
+      const rows = toImportRows(grid, headerRow, mapping).map((r) => ({ code: r.ref, label: r.label, unit: r.unit || "pce", base_price: r.unit_price ?? 0, category: r.lot, spec_description: r.description }));
+      setIncoming({ fileName: file.name, plan: planLibraryImport(rows, all), updatePrices: false });
     } catch (e) {
       const code = e instanceof Error ? e.message : "";
       setError(new Error(code === "unsupported" ? t("devis.import.errors.unsupported") : code === "scanned" ? t("devis.import.errors.scanned") : code === "header" ? t("devis.library.importNoHeader") : t("devis.import.errors.unreadable")));
+    }
+  };
+
+  /** Ajoute les nouveaux postes et, si c'est demandé, reporte les prix qui ont changé sur les postes déjà présents. */
+  const confirmImport = async () => {
+    if (!incoming) return;
+    setError(null);
+    setImporting(true);
+    try {
+      if (incoming.plan.fresh.length) await addMany.mutateAsync(incoming.plan.fresh);
+      if (incoming.updatePrices) for (const c of incoming.plan.priceChanges) await save.mutateAsync({ id: c.id, base_price: c.to });
+      setIncoming(null);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -170,7 +190,15 @@ function LibraryItems() {
           </label>
         )}
       </div>
-      {!form && <ErrorNote error={error ?? remove.error} />}
+      {(duplicates.size > 0 || onlyDuplicates) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/40 bg-warn/10 px-4 py-2.5 text-sm">
+          <span>{t(duplicates.size > 0 ? "devis.library.duplicates" : "devis.library.duplicatesNone", { n: duplicates.size })}</span>
+          <button type="button" className="btn-outline h-8 px-3 text-xs" onClick={() => setOnlyDuplicates((v) => !v)}>
+            {t(onlyDuplicates ? "devis.library.duplicatesHide" : "devis.library.duplicatesShow")}
+          </button>
+        </div>
+      )}
+      {!form && !incoming && <ErrorNote error={error ?? remove.error} />}
 
       {shown.length === 0 ? (
         <EmptyState title={t(all.length ? "devis.picker.empty" : "devis.library.emptyTitle")} body={all.length ? undefined : t("devis.library.emptyBody")} />
@@ -319,36 +347,53 @@ function LibraryItems() {
           footer={
             <>
               <button type="button" className="btn-ghost" onClick={() => setIncoming(null)}>
-                {t("common.cancel")}
+                {t(incoming.plan.fresh.length || incoming.plan.priceChanges.length ? "common.cancel" : "common.close")}
               </button>
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={addMany.isPending || incoming.rows.length === 0}
-                onClick={() =>
-                  void addMany
-                    .mutateAsync(incoming.rows)
-                    .then(() => setIncoming(null))
-                    .catch(setError)
-                }
-              >
-                {t("devis.library.importConfirm", { n: incoming.rows.length })}
-              </button>
+              {(incoming.plan.fresh.length > 0 || incoming.plan.priceChanges.length > 0) && (
+                <button type="button" className="btn-primary" disabled={importing || (incoming.plan.fresh.length === 0 && !incoming.updatePrices)} onClick={() => void confirmImport()}>
+                  {incoming.plan.fresh.length > 0 ? t("devis.library.importConfirm", { n: incoming.plan.fresh.length }) : t("devis.library.importConfirmPrices", { n: incoming.plan.priceChanges.length })}
+                </button>
+              )}
             </>
           }
         >
-          <p className="text-sm text-muted">{t("devis.library.importBody", { n: incoming.rows.length })}</p>
-          <ul className="mt-3 max-h-64 divide-y divide-line/60 overflow-y-auto rounded-xl border border-line text-sm">
-            {incoming.rows.slice(0, 50).map((r, i) => (
-              <li key={i} className="flex items-center gap-3 px-3 py-1.5">
-                <span className="num w-16 shrink-0 text-xs text-muted">{r.code}</span>
-                <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                <span className="num shrink-0">
-                  {fmtEur(Number(r.base_price))} / {r.unit}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <p className="text-sm">{t(incoming.plan.fresh.length ? "devis.library.importBody" : "devis.library.importNothing", { n: incoming.plan.fresh.length })}</p>
+          {incoming.plan.known > 0 && <p className="mt-1 text-sm text-muted">{t("devis.library.importKnown", { n: incoming.plan.known })}</p>}
+          {incoming.plan.repeated > 0 && <p className="mt-1 text-sm text-muted">{t("devis.library.importRepeated", { n: incoming.plan.repeated })}</p>}
+          {incoming.plan.fresh.length > 0 && (
+            <ul className="mt-3 max-h-64 divide-y divide-line/60 overflow-y-auto rounded-xl border border-line text-sm">
+              {incoming.plan.fresh.slice(0, 100).map((r, i) => (
+                <li key={i} className="flex items-center gap-3 px-3 py-1.5">
+                  {r.code && <span className="num w-16 shrink-0 text-xs text-muted">{r.code}</span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{r.label}</span>
+                    {r.category && <span className="block truncate text-xs text-muted">{r.category}</span>}
+                  </span>
+                  <span className="num shrink-0">
+                    {fmtEur(Number(r.base_price))} / {r.unit}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {incoming.plan.priceChanges.length > 0 && (
+            <div className="mt-4">
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={incoming.updatePrices} onChange={(e) => setIncoming({ ...incoming, updatePrices: e.target.checked })} />
+                <span>{t("devis.library.importPrices", { n: incoming.plan.priceChanges.length })}</span>
+              </label>
+              <ul className="mt-2 max-h-40 divide-y divide-line/60 overflow-y-auto rounded-xl border border-line text-sm">
+                {incoming.plan.priceChanges.map((c) => (
+                  <li key={c.id} className="flex items-center gap-3 px-3 py-1.5">
+                    <span className="min-w-0 flex-1 truncate">{c.label}</span>
+                    <span className="num shrink-0 text-muted">
+                      {fmtEur(c.from)} → <span className="font-medium text-fg">{fmtEur(c.to)}</span> / {c.unit}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="mt-3">
             <ErrorNote error={error} />
           </div>

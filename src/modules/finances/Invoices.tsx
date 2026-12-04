@@ -7,7 +7,7 @@ import { t } from "@/i18n";
 import { useCurrentOrg, useOrg } from "@/app/org";
 import { SendEmailButton } from "@/components/email";
 import { useItems, usePartners } from "@/app/api";
-import type { Project } from "@/domain/types";
+import { itemTitle, type Project } from "@/domain/types";
 import { daysLate, depositLine, finalLines, invoiceTotals, lineAmount, num, progressLines, round2, type BillableItem, type DraftLine } from "./calc";
 import {
   useAddPayment, useChangeOrders, useCreateInvoice, useCreditInvoice, useDeleteInvoice, useDeletePayment, useInvoices, useIssueInvoice, useLogReminder, usePayments,
@@ -70,7 +70,7 @@ export function Invoices({ project }: { project: Project }) {
   const billable: BillableItem[] = useMemo(() => {
     const all = items.data ?? [];
     const parents = new Set(all.map((i) => i.parent_id).filter(Boolean));
-    return all.filter((i) => i.kind === "item" && !parents.has(i.id)).map((i) => ({ id: i.id, lot_id: i.lot_id, label: [i.code, i.label].filter(Boolean).join(" "), quantity: i.quantity, unit_price: i.unit_price, vat_rate: i.vat_rate ?? vat }));
+    return all.filter((i) => i.kind === "item" && !parents.has(i.id)).map((i) => ({ id: i.id, lot_id: i.lot_id, label: [i.code, itemTitle(i)].filter(Boolean).join(" "), quantity: i.quantity, unit_price: i.unit_price, vat_rate: i.vat_rate ?? vat }));
   }, [items.data, vat]);
   const invoicedPct = useMemo(() => {
     const m: Record<string, number> = {};

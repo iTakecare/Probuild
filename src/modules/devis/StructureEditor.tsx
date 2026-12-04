@@ -5,19 +5,20 @@
  */
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, BookOpen, Copy, CornerDownRight, FileText, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Copy, CornerDownRight, FileText, Plus, RefreshCw, Ruler, Trash2 } from "lucide-react";
 import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useOrg } from "@/app/org";
 import { useCountrySetting, useItems, useLots, usePriceRegions, usePriceWorkTypes, useTrades } from "@/app/api";
 import { fmtEur, fmtNum, fmtPct } from "@/lib/format";
-import type { Item, Lot, Project } from "@/domain/types";
+import { itemTitle, type Item, type Lot, type Project } from "@/domain/types";
 import { Badge, Card, EmptyState, ErrorNote, Spinner, Stat } from "@/components/ui";
 import { STEP, positionBetween, useAddItems, useDeleteItem, useDeleteLot, useLibrary, useReorder, useSaveLot, useUpdateItem, type ItemInput } from "./api";
 import { buildTree, classPrice, lineSale, marginPct, priceClass, priceForMargin, round2, totals, type ItemNode, type LotNode } from "./calc";
 import { IconButton, NumCell, TextCell, cellColumn } from "./parts";
 import { ItemDialog } from "./ItemDialog";
 import { LibraryPicker } from "./LibraryPicker";
+import { categoryOf, libraryCategories, matchTrade } from "./libraryMatch";
 import type { VatRate } from "./types";
 
 /** Lots proposés sur un chantier vide (§ 3.2), avec le métier du socle auquel ils se rattachent quand il existe. */
@@ -66,6 +67,8 @@ export function StructureEditor({ project }: { project: Project }) {
   const tree = useMemo(() => buildTree(lots, items), [lots, items]);
   const tot = useMemo(() => totals(tree, items, project), [tree, items, project]);
   const pc = useMemo(() => priceClass(project, regions.data ?? [], workTypes.data ?? []), [project, regions.data, workTypes.data]);
+  // Les lots portent les mêmes noms que les catégories de la bibliothèque : on les propose partout où un lot se nomme.
+  const categories = useMemo(() => libraryCategories(library.data ?? []), [library.data]);
   const region = (regions.data ?? []).find((r) => r.id === project.region_id);
   const workType = (workTypes.data ?? []).find((w) => w.id === project.work_type_id);
 
@@ -130,10 +133,11 @@ export function StructureEditor({ project }: { project: Project }) {
         spec_description: i.spec_description, spec_materials: i.spec_materials, spec_standards: i.spec_standards, spec_execution: i.spec_execution,
         spec_included: i.spec_included, spec_excluded: i.spec_excluded, spec_interfaces: i.spec_interfaces, position: i.position,
       });
+      // Le même poste ailleurs dans le chantier : la copie attend son emplacement (le métré, lui, n'est pas recopié).
       const [created] = await insertItems([{ ...copy(item), position }]);
       const kids = items.filter((i) => i.parent_id === item.id).sort(byPosition);
-      if (created && kids.length) await insertItems(kids.map((k) => ({ ...copy(k), parent_id: created.id })));
-      if (created) setFocus(`${created.id}:label`);
+      if (created && kids.length) await insertItems(kids.map((k) => ({ ...copy(k), parent_id: created.id, location: k.location })));
+      if (created) setFocus(`${created.id}:${created.kind === "text" || kids.length ? "label" : "location"}`);
     });
 
   const move = (item: Item, dir: -1 | 1, col: string) =>
@@ -181,6 +185,22 @@ export function StructureEditor({ project }: { project: Project }) {
       }
     });
 
+  /** Un lot par catégorie de la bibliothèque, sous le même nom, avec le métier qui lui correspond. */
+  const addLibraryLots = () =>
+    act(async () => {
+      let position = lots[lots.length - 1]?.position ?? 0;
+      for (const c of categories.filter((x) => !lots.some((l) => categoryOf(l.name, [x])))) {
+        position += STEP;
+        await saveLot.mutateAsync({ name: c, trade_id: matchTrade(c, trades.data ?? [])?.id ?? null, position });
+      }
+    });
+
+  /** Le lot prend le nom d'une catégorie de la bibliothèque, et le métier qui va avec quand il y en a un. */
+  const nameLotFromLibrary = (lot: Lot, category: string) => {
+    const trade = matchTrade(category, trades.data ?? []);
+    saveLot.mutate({ id: lot.id, name: category, ...(trade ? { trade_id: trade.id } : {}) });
+  };
+
   /** Remet les postes issus de la bibliothèque au prix de la classe du chantier (après un changement de région ou de type). */
   const reapplyClass = () => {
     const lib = new Map((library.data ?? []).map((l) => [l.id, l]));
@@ -223,9 +243,9 @@ export function StructureEditor({ project }: { project: Project }) {
   if (lotsQ.error || itemsQ.error) return <ErrorNote error={lotsQ.error ?? itemsQ.error} />;
 
   const grid = canSeeCosts
-    ? "grid-cols-[76px_minmax(240px,1fr)_60px_84px_92px_72px_96px_76px_108px_148px]"
-    : "grid-cols-[76px_minmax(240px,1fr)_60px_84px_96px_76px_108px_148px]";
-  const minWidth = canSeeCosts ? "min-w-[1060px]" : "min-w-[900px]";
+    ? "grid-cols-[76px_minmax(340px,1fr)_60px_84px_92px_72px_96px_76px_108px_148px]"
+    : "grid-cols-[76px_minmax(340px,1fr)_60px_84px_96px_76px_108px_148px]";
+  const minWidth = canSeeCosts ? "min-w-[1160px]" : "min-w-[1000px]";
   const defaultRate = Number(project.default_vat_rate);
   const minimumFee = Number(project.minimum_fee);
 
@@ -243,6 +263,16 @@ export function StructureEditor({ project }: { project: Project }) {
         <div className={cn("flex min-w-0 items-center gap-1", isChild && "pl-5")}>
           {isChild && <CornerDownRight className="h-3.5 w-3.5 shrink-0 text-faint" />}
           <TextCell cell={`${item.id}:label`} value={item.label} onCommit={(v) => save({ label: v })} disabled={locked} placeholder={t(isText ? "devis.textPlaceholder" : "devis.labelPlaceholder")} ariaLabel={t("devis.cols.label")} className={cn(isText && "italic text-muted", hasChildren && "font-medium")} />
+          {!isText && (
+            <div className="w-28 shrink-0">
+              <TextCell cell={`${item.id}:location`} value={item.location ?? ""} onCommit={(v) => save({ location: v.trim() })} disabled={locked} placeholder={t("devis.locationPlaceholder")} ariaLabel={t("devis.location")} className="text-xs text-muted" />
+            </div>
+          )}
+          {!isText && (item.measure?.rows?.length ?? 0) > 0 && (
+            <button type="button" className="shrink-0 text-accent" title={t("devis.measure.badge")} aria-label={t("devis.measure.badge")} onClick={() => setDetail(item)}>
+              <Ruler className="h-3.5 w-3.5" />
+            </button>
+          )}
           {item.kind === "option" && <Badge tone="info">{t("devis.kinds.option")}</Badge>}
         </div>
         {isText ? (
@@ -313,7 +343,7 @@ export function StructureEditor({ project }: { project: Project }) {
     return (
       <li key={item.id} className={cn("flex items-center gap-1 border-t border-line/60 py-2 pl-3 pr-1", isChild && "bg-surface-2/40 pl-7")}>
         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setDetail(item)}>
-          <span className={cn("block text-sm", isText ? "italic text-muted" : "font-medium")}>{item.label || t(isText ? "devis.textPlaceholder" : "devis.labelPlaceholder")}</span>
+          <span className={cn("block text-sm", isText ? "italic text-muted" : "font-medium")}>{itemTitle(item) || t(isText ? "devis.textPlaceholder" : "devis.labelPlaceholder")}</span>
           {!isText && <span className="num block text-xs text-muted">{facts.join(" · ")}</span>}
         </button>
         {!isText && <span className={cn("num shrink-0 px-1 text-sm", item.kind === "option" ? "text-muted" : "font-medium")}>{fmtEur(sale)}</span>}
@@ -374,7 +404,12 @@ export function StructureEditor({ project }: { project: Project }) {
           action={
             canEdit && (
               <div className="flex flex-wrap justify-center gap-2">
-                <button type="button" className="btn-accent" onClick={addDefaultLots} disabled={busy}>
+                {categories.length > 0 && (
+                  <button type="button" className="btn-accent" onClick={() => void addLibraryLots()} disabled={busy}>
+                    {t("devis.addLibraryLots", { n: categories.length })}
+                  </button>
+                )}
+                <button type="button" className={categories.length > 0 ? "btn-outline" : "btn-accent"} onClick={addDefaultLots} disabled={busy}>
                   {t("devis.addDefaultLots")}
                 </button>
                 <button type="button" className="btn-outline" onClick={() => void addLot()} disabled={busy}>
@@ -397,14 +432,30 @@ export function StructureEditor({ project }: { project: Project }) {
                 <div className="min-w-[160px] flex-1">
                   <TextCell cell={`lot-${lot.id}:name`} value={lot.name} onCommit={(v) => v.trim() && saveLot.mutate({ id: lot.id, name: v.trim() })} disabled={!canEdit} ariaLabel={t("devis.lotName")} className="text-base font-semibold" />
                 </div>
-                <select className="input h-8 w-40 text-xs" value={lot.trade_id ?? ""} disabled={!canEdit} aria-label={t("devis.trade")} onChange={(e) => saveLot.mutate({ id: lot.id, trade_id: e.target.value || null })}>
-                  <option value="">{t("devis.noTrade")}</option>
-                  {(trades.data ?? []).map((tr) => (
-                    <option key={tr.id} value={tr.id}>
-                      {tr.label}
-                    </option>
-                  ))}
-                </select>
+                {categories.length > 0 && (
+                  <label className="flex items-center gap-1.5 text-xs text-muted" title={t("devis.lotFromLibraryHint")}>
+                    {t("devis.lotFromLibrary")}
+                    <select className="input h-8 w-44 text-xs" value={categoryOf(lot.name, categories) ?? ""} disabled={!canEdit} aria-label={t("devis.lotFromLibraryHint")} onChange={(e) => e.target.value && nameLotFromLibrary(lot, e.target.value)}>
+                      <option value="">{t("devis.lotFreeName")}</option>
+                      {categories.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label className="flex items-center gap-1.5 text-xs text-muted" title={t("devis.tradeHint")}>
+                  {t("devis.trade")}
+                  <select className="input h-8 w-40 text-xs" value={lot.trade_id ?? ""} disabled={!canEdit} aria-label={t("devis.tradeHint")} onChange={(e) => saveLot.mutate({ id: lot.id, trade_id: e.target.value || null })}>
+                    <option value="">{t("devis.noTrade")}</option>
+                    {(trades.data ?? []).map((tr) => (
+                      <option key={tr.id} value={tr.id}>
+                        {tr.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <div className="num ml-auto text-right text-sm">
                   <span className="font-semibold">{fmtEur(lotNode.sale)}</span>
                   {canSeeCosts && lotMargin !== null && <span className="ml-2 text-xs text-muted">{t("devis.marginShort", { pct: fmtPct(lotMargin) })}</span>}

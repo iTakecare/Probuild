@@ -164,6 +164,8 @@ export interface ProjectMember {
   visibility_level: 1 | 2 | 3;
   permissions: Record<string, boolean>;
   status: "invited" | "active" | "removed";
+  /** « award » : entré dans l'équipe par l'attribution d'un lot. */
+  source: string;
 }
 
 export interface PriceRegion {
@@ -186,6 +188,22 @@ export interface Lot {
   awarded_partner_id: Id | null;
 }
 
+/** Ligne de métré : nombre × dimensions renseignées (longueur, largeur, hauteur), comptée en plus ou en moins (une baie). */
+export interface MeasureRow {
+  label: string;
+  count: number | null;
+  a: number | null;
+  b: number | null;
+  c: number | null;
+  minus: boolean;
+}
+export interface ItemMeasure {
+  rows: MeasureRow[];
+}
+
+/** Intitulé complet d'un poste, tel qu'il se lit hors de l'éditeur : « Cloison double (ch2) ». */
+export const itemTitle = (i: { label: string; location?: string | null }) => (i.location && i.location.trim() ? `${i.label} (${i.location.trim()})` : i.label);
+
 /** Poste (ou sous-poste quand parent_id est renseigné) : structure vivante du chantier */
 export interface Item {
   id: Id;
@@ -197,6 +215,10 @@ export interface Item {
   code: string;
   source_ref: string;
   label: string;
+  /** Emplacement dans le chantier (« ch2 », « WC »), affiché après l'intitulé. */
+  location: string;
+  /** Détail du métré qui donne la quantité (null : quantité saisie directement). */
+  measure: ItemMeasure | null;
   unit: string;
   quantity: number;
   unit_price: number;

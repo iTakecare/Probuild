@@ -6,7 +6,7 @@
  * « item ». Un poste qui a des sous-postes vaut la somme de ses sous-postes ; un texte ne vaut rien ; une option
  * est chiffrée à part et n'entre pas dans le total.
  */
-import type { Item, Lot, Partner, PriceRegion, Project } from "@/domain/types";
+import { itemTitle, type Item, type ItemMeasure, type Lot, type MeasureRow, type Partner, type PriceRegion, type Project } from "@/domain/types";
 import type { QuoteSnapshot, SnapshotLine, SnapshotLot, VatLine } from "./types";
 
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -147,7 +147,7 @@ const snapLine = (i: Item, total: number, defaultRate: number, reverseCharge: bo
   kind: i.kind,
   code,
   source_ref: i.source_ref,
-  label: i.label,
+  label: itemTitle(i),
   unit: i.unit,
   quantity: num(i.quantity),
   unit_price: num(i.unit_price),
@@ -265,3 +265,15 @@ export function matchLibrary<T extends { id: string; code: string; cctb_code?: s
   }
   return bestScore >= 0.5 ? best : null;
 }
+
+// ----- Métré d'un poste : la quantité détaillée ligne par ligne -----
+
+/** Valeur d'une ligne de métré : nombre × dimensions renseignées. Sans dimension, le nombre seul. En moins : une baie à déduire. */
+export function measureRowValue(r: MeasureRow): number {
+  const dims = [r.a, r.b, r.c].filter((d): d is number => d !== null && d !== undefined && Number.isFinite(Number(d)));
+  if (dims.length === 0 && (r.count === null || r.count === undefined)) return 0;
+  const value = dims.reduce((p, d) => p * Number(d), Number(r.count ?? 1));
+  return r.minus ? -value : value;
+}
+/** Quantité que donne un métré, arrondie au centième. */
+export const measureTotal = (m: ItemMeasure | null | undefined) => round2((m?.rows ?? []).reduce((sum, r) => sum + measureRowValue(r), 0));

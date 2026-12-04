@@ -21,6 +21,7 @@ import { ChangesCard } from "./TenderChanges";
 import { ComparisonTable } from "./ComparisonTable";
 import { AwardModal } from "./AwardModal";
 import { AwardSummary } from "./AwardSummary";
+import { UnawardModal } from "./UnawardModal";
 
 export function TenderDetail({ project, base }: { project: Project; base: string }) {
   const { tenderId = "" } = useParams();
@@ -43,6 +44,8 @@ export function TenderDetail({ project, base }: { project: Project; base: string
   const remove = useDeleteTender();
   const [settings, setSettings] = useState(false);
   const [awarding, setAwarding] = useState<ComparisonColumn | null>(null);
+  // Annulation d'attribution en cours : le sous-traitant concerné, noté avant que la consultation ne soit rouverte.
+  const [undoing, setUndoing] = useState<{ partnerId: string; wasNotified: boolean } | null>(null);
 
   const comparison = useMemo(
     () => (tender.data ? buildComparison(tender.data, tenderItems.data ?? [], invitations.data ?? [], offers.data ?? [], offerItems.data ?? [], projectItems.data ?? []) : null),
@@ -128,6 +131,12 @@ export function TenderDetail({ project, base }: { project: Project; base: string
         )}
       </div>
       <ErrorNote error={update.error ?? remove.error} />
+      {td.reopened_at && td.status !== "awarded" && (
+        <div className="mb-5 rounded-xl border border-line bg-surface-2/60 px-4 py-2.5 text-sm">
+          {t("consultations.awarded.reopened", { date: fmtDateTime(td.reopened_at) })}
+          {td.reopened_reason && <span className="ml-1 text-muted">{t("consultations.awarded.reopenedReason", { reason: td.reopened_reason })}</span>}
+        </div>
+      )}
 
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label={t("consultations.detail.statInvited")} value={inv.length} hint={t("consultations.detail.statAnswered", { n: answered })} />
@@ -147,7 +156,22 @@ export function TenderDetail({ project, base }: { project: Project; base: string
       </div>
 
       <div className="space-y-5">
-        {td.status === "awarded" && <AwardSummary project={project} tender={td} invitations={inv} offers={offers.data ?? []} partners={partners.data ?? []} base={base} canEdit={canEditCosts} />}
+        {td.status === "awarded" && (
+          <AwardSummary
+            project={project}
+            tender={td}
+            invitations={inv}
+            offers={offers.data ?? []}
+            partners={partners.data ?? []}
+            base={base}
+            canEdit={canEditCosts}
+            lotName={lot?.name ?? ""}
+            onUndo={() => {
+              const winner = inv.find((i) => i.status === "awarded");
+              setUndoing({ partnerId: winner?.partner_id ?? "", wasNotified: !!winner?.awarded_notified_at });
+            }}
+          />
+        )}
 
         <InvitationsCard project={project} tender={td} invitations={inv} offers={offers.data ?? []} partners={partners.data ?? []} loading={invitations.isLoading} error={invitations.error} canEdit={editable} hasItems={(tenderItems.data ?? []).length > 0} />
 
@@ -212,7 +236,8 @@ export function TenderDetail({ project, base }: { project: Project; base: string
       </div>
 
       {settings && <SettingsModal tender={td} onClose={() => setSettings(false)} />}
-      {awarding && <AwardModal tender={td} column={awarding} partner={partnerById.get(awarding.invitation.partner_id) ?? null} lotName={lot?.name ?? ""} onClose={() => setAwarding(null)} />}
+      {undoing && <UnawardModal project={project} tender={td} partner={partnerById.get(undoing.partnerId) ?? null} wasNotified={undoing.wasNotified} onClose={() => setUndoing(null)} />}
+      {awarding && <AwardModal project={project} tender={td} column={awarding} partner={partnerById.get(awarding.invitation.partner_id) ?? null} lotName={lot?.name ?? ""} onClose={() => setAwarding(null)} />}
     </>
   );
 }

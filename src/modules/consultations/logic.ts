@@ -1,5 +1,5 @@
 /** Calculs purs du module Consultations : offre en vigueur, comparatif, relances, conformité. Aucune requête ici. */
-import type { Item } from "@/domain/types";
+import { itemTitle, type Item } from "@/domain/types";
 import type { DocumentRequirement, PartnerDocument, Tender, TenderInvitation, TenderItem, TenderOffer, TenderOfferItem } from "./types";
 
 const n = (v: number | string | null | undefined) => (v === null || v === undefined || v === "" ? null : Number(v));
@@ -235,10 +235,10 @@ export function tenderableLines(items: Item[], lotId: string): TenderableLine[] 
   for (const top of inLot.filter((i) => !i.parent_id).sort(byPosition)) {
     const children = kids(top.id);
     if (children.length > 0) {
-      out.push({ item: top, group: true, child: false, label: top.label });
-      for (const c of children) out.push({ item: c, group: false, child: true, label: `${top.label} : ${c.label}` });
+      out.push({ item: top, group: true, child: false, label: itemTitle(top) });
+      for (const c of children) out.push({ item: c, group: false, child: true, label: `${itemTitle(top)} : ${itemTitle(c)}` });
     } else if (top.kind !== "text") {
-      out.push({ item: top, group: false, child: false, label: top.label });
+      out.push({ item: top, group: false, child: false, label: itemTitle(top) });
     }
   }
   return out;

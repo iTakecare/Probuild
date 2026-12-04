@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from "react";
 import { Download, LogOut, Pencil, Plus, QrCode, Trash2 } from "lucide-react";
-import type { Project } from "@/domain/types";
+import { itemTitle, type Project } from "@/domain/types";
 import { useItems, useOrgUsers, usePartners } from "@/app/api";
 import { useCurrentOrg, useOrg } from "@/app/org";
 import { Badge, EmptyState, ErrorNote, Field, Modal, Spinner, Stat } from "@/components/ui";
@@ -93,7 +93,7 @@ export function AttendancePanel({ project }: { project: Project }) {
   const weekHours = rows.filter((a) => a.check_in >= weekAgo).reduce((s, a) => s + hoursBetween(a.check_in, a.check_out), 0);
   const itemLabel = (id: string | null) => {
     const i = (itemsQ.data ?? []).find((x) => x.id === id);
-    return i ? [i.code, i.label].filter(Boolean).join(" ") : "";
+    return i ? [i.code, itemTitle(i)].filter(Boolean).join(" ") : "";
   };
 
   const exportCsv = () => {
@@ -396,7 +396,7 @@ function EntryForm({ project, entry, onClose }: { project: Project; entry: Atten
             <option value="">{t("common.none")}</option>
             {billableItems(itemsQ.data ?? []).map((i) => (
               <option key={i.id} value={i.id}>
-                {[i.code, i.label].filter(Boolean).join(" ")}
+                {[i.code, itemTitle(i)].filter(Boolean).join(" ")}
               </option>
             ))}
           </select>

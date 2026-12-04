@@ -5,7 +5,7 @@
 import { t } from "@/i18n";
 import { fmtDate, fmtEur, fmtPct } from "@/lib/format";
 import { formatPhone } from "@/lib/contactFormat";
-import type { Item, Lot, Organization, Partner, Project } from "@/domain/types";
+import { itemTitle, type Item, type Lot, type Organization, type Partner, type Project } from "@/domain/types";
 import { itemTotal, lineAmount, retainedPct, statementTotals } from "./calc";
 import type { ProgressLine, ProgressStatement, Reception, Reserve, Signature } from "./types";
 
@@ -111,7 +111,7 @@ export function buildStatement({ org, project, statement: s, lines: all, items, 
     body += `<h2>${esc([lot.code, lot.name].filter(Boolean).join(" · "))}</h2><table><thead><tr><th>${esc(t("suivi.progress.item"))}</th><th class="right">${esc(t("suivi.progress.itemTotal"))}</th><th class="right">${esc(t("suivi.progress.previous"))}</th><th class="right">${esc(t("suivi.progress.cumulative"))}</th><th class="right">${esc(t("suivi.progress.periodAmount"))}</th></tr></thead><tbody>${own
       .map((l) => {
         const i = byId.get(l.item_id)!;
-        return `<tr><td>${esc([i.code, i.label].filter(Boolean).join(" "))}</td><td class="right num">${esc(fmtEur(itemTotal(i)))}</td><td class="right num">${esc(fmtPct(Number(l.previous_pct), 0))}</td><td class="right num">${esc(fmtPct(retainedPct(l), 0))}</td><td class="right num">${esc(fmtEur(lineAmount(l, i)))}</td></tr>`;
+        return `<tr><td>${esc([i.code, itemTitle(i)].filter(Boolean).join(" "))}</td><td class="right num">${esc(fmtEur(itemTotal(i)))}</td><td class="right num">${esc(fmtPct(Number(l.previous_pct), 0))}</td><td class="right num">${esc(fmtPct(retainedPct(l), 0))}</td><td class="right num">${esc(fmtEur(lineAmount(l, i)))}</td></tr>`;
       })
       .join("")}</tbody></table>`;
   }

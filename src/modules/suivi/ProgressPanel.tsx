@@ -1,7 +1,7 @@
 /** États d'avancement (§ 7.2) : déclaré poste par poste, validé par le chef de chantier, contrôlé par un administrateur avant facturation. */
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Printer } from "lucide-react";
-import type { Item, Lot, Partner, Project } from "@/domain/types";
+import { itemTitle, type Item, type Lot, type Partner, type Project } from "@/domain/types";
 import { useItems, useLots, usePartners } from "@/app/api";
 import { useCurrentOrg, useOrg } from "@/app/org";
 import { Badge, Card, EmptyState, ErrorNote, Field, Modal, Spinner, Stat, type Tone } from "@/components/ui";
@@ -206,7 +206,7 @@ function StatementEditor({ project, statement, existing, items, lots, partners, 
                 return (
                   <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
                     <div className="min-w-0 flex-1 basis-48">
-                      <div className="truncate text-sm">{[i.code, i.label].filter(Boolean).join(" ")}</div>
+                      <div className="truncate text-sm">{[i.code, itemTitle(i)].filter(Boolean).join(" ")}</div>
                       <div className="num text-xs text-muted">
                         {fmtEur(itemTotal(i))} · {t("suivi.progress.previousShort", { pct: fmtPct(prev, 0) })}
                       </div>
@@ -323,7 +323,7 @@ function StatementDetail({ project, statement: s, lines, items, lots, partner, c
               return (
                 <li key={l.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
                   <div className="min-w-0 flex-1 basis-48">
-                    <div className="truncate text-sm">{i ? [i.code, i.label].filter(Boolean).join(" ") : "—"}</div>
+                    <div className="truncate text-sm">{i ? [i.code, itemTitle(i)].filter(Boolean).join(" ") : "—"}</div>
                     <div className="num text-xs text-muted">
                       {i ? fmtEur(itemTotal(i)) : ""} · {t("suivi.progress.fromTo", { from: fmtPct(Number(l.previous_pct), 0), to: fmtPct(Number(l.declared_pct), 0) })}
                     </div>

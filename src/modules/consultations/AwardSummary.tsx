@@ -4,20 +4,20 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Mail } from "lucide-react";
+import { Check, Mail, Undo2 } from "lucide-react";
 import { t } from "@/i18n";
 import { useCurrentOrg } from "@/app/org";
 import type { Partner, Project } from "@/domain/types";
 import { Badge, Card, ErrorNote } from "@/components/ui";
 import { fmtDateTime, fmtEur, todayIso } from "@/lib/format";
-import { useMarkNotified, usePartnerDocuments, useProjectOrders, useProjectRequirements } from "./api";
+import { useMarkAwardNotified, useMarkNotified, usePartnerDocuments, useProjectOrders, useProjectRequirements } from "./api";
 import { currentOffer, requirementState } from "./logic";
-import { mailto, refusalMessage } from "./messages";
+import { awardMessage, mailto, refusalMessage } from "./messages";
 import { SendEmailButton } from "@/components/email";
 import { COMPLIANCE_TONE, CopyButton, ORDER_TONE } from "./shared";
 import type { Tender, TenderInvitation, TenderOffer } from "./types";
 
-export function AwardSummary({ project, tender, invitations, offers, partners, base, canEdit }: {
+export function AwardSummary({ project, tender, invitations, offers, partners, base, canEdit, lotName, onUndo }: {
   project: Project;
   tender: Tender;
   invitations: TenderInvitation[];
@@ -25,12 +25,16 @@ export function AwardSummary({ project, tender, invitations, offers, partners, b
   partners: Partner[];
   base: string;
   canEdit: boolean;
+  lotName: string;
+  /** Annuler l'attribution (rouvre la consultation). */
+  onUndo: () => void;
 }) {
   const org = useCurrentOrg();
   const orders = useProjectOrders(project.id);
   const requirements = useProjectRequirements(project.id);
   const docs = usePartnerDocuments(org.id);
   const notify = useMarkNotified();
+  const notifyWinner = useMarkAwardNotified();
   const [open, setOpen] = useState<string | null>(null);
 
   const partnerById = new Map(partners.map((p) => [p.id, p]));
@@ -43,8 +47,22 @@ export function AwardSummary({ project, tender, invitations, offers, partners, b
   const states = reqs.map((r) => ({ r, ...requirementState(r, docs.data ?? [], today) }));
   const blocking = states.filter((s) => s.state === "missing" || s.state === "expired" || s.state === "to_validate").length;
 
+  const winnerPartner = partnerById.get(winner?.partner_id ?? "");
+  const context = { orgName: org.name, projectName: project.name, projectCity: project.city, tenderTitle: tender.title, deadline: tender.deadline };
+  const winnerMessage = awardMessage({ ...context, contact: winnerPartner?.contact_name ?? "" }, fmtEur(offer ? Number(offer.total) : null), lotName);
+
   return (
-    <Card title={t("consultations.awarded.title")}>
+    <Card
+      title={t("consultations.awarded.title")}
+      actions={
+        canEdit && (
+          <button type="button" className="btn-ghost h-8 px-3 text-xs text-bad" onClick={onUndo}>
+            <Undo2 className="h-3.5 w-3.5" />
+            {t("consultations.awarded.undo")}
+          </button>
+        )
+      }
+    >
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -53,6 +71,46 @@ export function AwardSummary({ project, tender, invitations, offers, partners, b
           </div>
           <div className="num text-xl font-semibold">{fmtEur(offer ? Number(offer.total) : null)}</div>
         </div>
+
+        {winner && (
+          <div className="rounded-xl border border-line px-3 py-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {winner.awarded_notified_at ? <Badge tone="ok">{t("consultations.awarded.notifiedOn", { date: fmtDateTime(winner.awarded_notified_at) })}</Badge> : <Badge tone="warn">{t("consultations.awarded.toNotify")}</Badge>}
+                <Badge tone="info">{t("consultations.awarded.inTeam")}</Badge>
+              </div>
+              <button type="button" className="btn-ghost text-xs" onClick={() => setOpen(open === winner.id ? null : winner.id)}>
+                {open === winner.id ? t("common.close") : t("consultations.awarded.winnerMessage")}
+              </button>
+            </div>
+            {open === winner.id && (
+              <div className="mt-3 space-y-2">
+                <textarea className="input h-auto py-2" rows={8} readOnly value={winnerMessage.body} onFocus={(e) => e.currentTarget.select()} />
+                <div className="flex flex-wrap items-start gap-2">
+                  {winnerPartner?.email && canEdit && (
+                    <SendEmailButton
+                      draft={{ orgId: org.id, projectId: project.id, kind: "consultation_attribution", to: winnerPartner.email, toName: winnerPartner.contact_name ?? "", subject: winnerMessage.subject, body: winnerMessage.body }}
+                      onSent={() => !winner.awarded_notified_at && notifyWinner.mutate(winner.id)}
+                    />
+                  )}
+                  <CopyButton text={winnerMessage.body} label={t("consultations.link.copyMessage")} />
+                  {winnerPartner?.email && (
+                    <a className="btn-outline" href={mailto(winnerPartner.email, winnerMessage.subject, winnerMessage.body)}>
+                      <Mail className="h-4 w-4" />
+                      {t("consultations.link.openMail")}
+                    </a>
+                  )}
+                  {canEdit && !winner.awarded_notified_at && (
+                    <button type="button" className="btn-accent" disabled={notifyWinner.isPending} onClick={() => notifyWinner.mutate(winner.id)}>
+                      <Check className="h-4 w-4" />
+                      {t("consultations.awarded.markNotified")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-line p-3 text-sm">
@@ -96,7 +154,7 @@ export function AwardSummary({ project, tender, invitations, offers, partners, b
             <ul className="divide-y divide-line/70 rounded-xl border border-line">
               {others.map((inv) => {
                 const partner = partnerById.get(inv.partner_id);
-                const message = refusalMessage({ orgName: org.name, projectName: project.name, projectCity: project.city, tenderTitle: tender.title, deadline: tender.deadline, contact: partner?.contact_name ?? "" });
+                const message = refusalMessage({ ...context, contact: partner?.contact_name ?? "" });
                 return (
                   <li key={inv.id} className="px-3 py-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -141,7 +199,7 @@ export function AwardSummary({ project, tender, invitations, offers, partners, b
             <p className="mt-2 text-xs text-faint">{t("consultations.awarded.othersHint")}</p>
           </div>
         )}
-        <ErrorNote error={orders.error ?? requirements.error ?? notify.error} />
+        <ErrorNote error={orders.error ?? requirements.error ?? notify.error ?? notifyWinner.error} />
       </div>
     </Card>
   );

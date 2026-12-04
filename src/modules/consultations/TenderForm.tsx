@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { t } from "@/i18n";
 import { useCurrentOrg } from "@/app/org";
 import { useItems, useLots, usePartnerTrades, usePartners, useTrades } from "@/app/api";
-import type { Project } from "@/domain/types";
+import { itemTitle, type Project } from "@/domain/types";
 import { Badge, ErrorNote, Field, Modal, Spinner } from "@/components/ui";
 import { fmtNum } from "@/lib/format";
 import { useClauses, useCreateTender } from "./api";
@@ -185,7 +185,7 @@ export function TenderForm({ project, existingCount, base, onClose }: { project:
                     group ? (
                       <div key={i.id} className="bg-surface-2/60 px-3 py-2 text-sm font-medium">
                         {i.code && <span className="num mr-2 text-muted">{i.code}</span>}
-                        {i.label}
+                        {itemTitle(i)}
                       </div>
                     ) : (
                       <div key={i.id} className={child ? "py-2 pl-8 pr-3" : "px-3 py-2"}>
@@ -193,7 +193,7 @@ export function TenderForm({ project, existingCount, base, onClose }: { project:
                           <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                             <span>
                               {i.code && <span className="num mr-2 text-muted">{i.code}</span>}
-                              {i.label}
+                              {itemTitle(i)}
                               {i.kind === "option" && <Badge className="ml-2">{t("consultations.form.option")}</Badge>}
                             </span>
                             <span className="num text-xs text-muted">

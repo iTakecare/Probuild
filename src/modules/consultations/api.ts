@@ -169,7 +169,32 @@ export function useAward(tender: Pick<Tender, "id" | "project_id">) {
       qc.invalidateQueries({ queryKey: ["tender", tender.id] });
       qc.invalidateQueries({ queryKey: ["lots", tender.project_id] });
       qc.invalidateQueries({ queryKey: ["items", tender.project_id] });
+      // Le sous-traitant retenu entre dans l'équipe du chantier.
+      qc.invalidateQueries({ queryKey: ["project_members", tender.project_id] });
+      qc.invalidateQueries({ queryKey: ["project_member_lots", tender.project_id] });
     },
+  });
+}
+
+/** Annule l'attribution : la consultation est rouverte, on peut consulter d'autres entreprises et attribuer à nouveau. */
+export function useUnaward(tender: Pick<Tender, "id" | "project_id">) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string) => run(supabase.rpc("tender_unaward", { p_tender: tender.id, p_reason: reason })),
+    onSuccess: () => {
+      for (const key of ["tenders", "tender_offers", "tender_offer_items", "tender_invitations", "purchase_orders", "document_requirements"]) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ["tender", "tender_items"]) qc.invalidateQueries({ queryKey: [key, tender.id] });
+      for (const key of ["lots", "items", "project_members", "project_member_lots"]) qc.invalidateQueries({ queryKey: [key, tender.project_id] });
+    },
+  });
+}
+
+/** Le sous-traitant retenu a été prévenu (message envoyé par BuildFlow ou par vos soins). */
+export function useMarkAwardNotified() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: string) => run(supabase.from("tender_invitations").update({ awarded_notified_at: new Date().toISOString() }).eq("id", invitationId)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tender_invitations"] }),
   });
 }
 

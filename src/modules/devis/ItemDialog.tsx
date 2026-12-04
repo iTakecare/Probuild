@@ -1,17 +1,32 @@
 /** Fiche d'un poste : tout ce qui ne tient pas sur la ligne (type, métier, cahier des charges) et le lien avec la bibliothèque. */
 import { useState } from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Plus, Trash2 } from "lucide-react";
 import { t } from "@/i18n";
 import { useOrg } from "@/app/org";
 import { useCountrySetting, useTrades } from "@/app/api";
 import { fmtEur, fmtNum } from "@/lib/format";
-import type { Item, Project } from "@/domain/types";
+import type { Item, MeasureRow, Project } from "@/domain/types";
 import { Badge, ErrorNote, Field, Modal } from "@/components/ui";
 import { useLibrary, useSaveLibraryItem, useUpdateItem } from "./api";
-import { basePriceFrom, parseNumber, type PriceClass } from "./calc";
+import { basePriceFrom, measureRowValue, measureTotal, parseNumber, type PriceClass } from "./calc";
 import type { VatRate } from "./types";
 
 const SPEC_FIELDS = ["spec_description", "spec_materials", "spec_standards", "spec_execution", "spec_included", "spec_excluded", "spec_interfaces"] as const;
+
+/** Ligne de métré en cours de saisie (texte), et sa valeur une fois lue. */
+interface MeasureDraft {
+  label: string;
+  count: string;
+  a: string;
+  b: string;
+  c: string;
+  minus: boolean;
+}
+const numText = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(Number(n)).replace(".", ","));
+const toDraft = (r: MeasureRow): MeasureDraft => ({ label: r.label ?? "", count: numText(r.count), a: numText(r.a), b: numText(r.b), c: numText(r.c), minus: !!r.minus });
+const toRow = (d: MeasureDraft): MeasureRow => ({ label: d.label.trim(), count: parseNumber(d.count), a: parseNumber(d.a), b: parseNumber(d.b), c: parseNumber(d.c), minus: d.minus });
+const blankRow = (): MeasureDraft => ({ label: "", count: "", a: "", b: "", c: "", minus: false });
+const filled = (d: MeasureDraft) => d.label.trim() !== "" || [d.count, d.a, d.b, d.c].some((v) => v.trim() !== "");
 
 export function ItemDialog({ project, item, hasChildren, priceClass, onClose }: { project: Project; item: Item; hasChildren: boolean; priceClass: PriceClass; onClose: () => void }) {
   const { canEdit, canSeeCosts, canEditCosts } = useOrg();
@@ -24,6 +39,7 @@ export function ItemDialog({ project, item, hasChildren, priceClass, onClose }: 
     kind: item.kind,
     code: item.code,
     label: item.label,
+    location: item.location ?? "",
     unit: item.unit,
     quantity: String(Number(item.quantity)),
     unit_price: String(Number(item.unit_price)),
@@ -39,7 +55,17 @@ export function ItemDialog({ project, item, hasChildren, priceClass, onClose }: 
     spec_interfaces: item.spec_interfaces,
   });
   const [libraryDone, setLibraryDone] = useState<string | null>(null);
+  const [measure, setMeasure] = useState<MeasureDraft[]>(() => (item.measure?.rows ?? []).map(toDraft));
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const measureRows = measure.filter(filled).map(toRow);
+  const measured = measureTotal({ rows: measureRows });
+  /** Le métré donne la quantité : chaque changement la recalcule (elle reste modifiable à la main ensuite). */
+  const setMeasureRows = (next: MeasureDraft[]) => {
+    setMeasure(next);
+    const rows = next.filter(filled).map(toRow);
+    if (rows.length) setForm((f) => ({ ...f, quantity: numText(measureTotal({ rows })) }));
+  };
+  const patchRow = (index: number, values: Partial<MeasureDraft>) => setMeasureRows(measure.map((r, i) => (i === index ? { ...r, ...values } : r)));
   const linked = (library.data ?? []).find((l) => l.id === item.library_item_id) ?? null;
   const isText = form.kind === "text";
 
@@ -47,6 +73,8 @@ export function ItemDialog({ project, item, hasChildren, priceClass, onClose }: 
     kind: form.kind,
     code: form.code.trim(),
     label: form.label.trim(),
+    location: form.location.trim(),
+    measure: measureRows.length ? { rows: measureRows } : null,
     unit: form.unit.trim(),
     quantity: parseNumber(form.quantity) ?? 0,
     unit_price: parseNumber(form.unit_price) ?? 0,
@@ -152,16 +180,70 @@ export function ItemDialog({ project, item, hasChildren, priceClass, onClose }: 
         )}
         {hasChildren && <p className="text-xs text-muted">{t("devis.dialog.parentHint")}</p>}
         {!isText && (
-          <Field label={t("devis.trade")} className="sm:max-w-xs">
-            <select className="input" value={form.trade_id} onChange={(e) => set("trade_id", e.target.value)}>
-              <option value="">{t("devis.noTrade")}</option>
-              {(trades.data ?? []).map((tr) => (
-                <option key={tr.id} value={tr.id}>
-                  {tr.label}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t("devis.location")} hint={t("devis.locationHint")}>
+              <input className="input" value={form.location} placeholder={t("devis.locationPlaceholder")} onChange={(e) => set("location", e.target.value)} />
+            </Field>
+            <Field label={t("devis.trade")}>
+              <select className="input" value={form.trade_id} onChange={(e) => set("trade_id", e.target.value)}>
+                <option value="">{t("devis.noTrade")}</option>
+                {(trades.data ?? []).map((tr) => (
+                  <option key={tr.id} value={tr.id}>
+                    {tr.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        )}
+        {!isText && !hasChildren && (
+          <div>
+            <div className="eyebrow mb-1">{t("devis.measure.title")}</div>
+            <p className="mb-2 text-xs text-muted">{t("devis.measure.help")}</p>
+            {measure.length > 0 && (
+              <div className="overflow-x-auto">
+                <div className="min-w-[620px] space-y-1.5">
+                  <div className="eyebrow grid grid-cols-[minmax(120px,1fr)_64px_76px_76px_76px_96px_84px_32px] gap-1.5 px-1">
+                    <div>{t("devis.measure.label")}</div>
+                    <div className="text-right">{t("devis.measure.count")}</div>
+                    <div className="text-right">{t("devis.measure.a")}</div>
+                    <div className="text-right">{t("devis.measure.b")}</div>
+                    <div className="text-right">{t("devis.measure.c")}</div>
+                    <div>{t("devis.measure.sign")}</div>
+                    <div className="text-right">{t("devis.measure.result")}</div>
+                    <div />
+                  </div>
+                  {measure.map((r, i) => (
+                    <div key={i} className="grid grid-cols-[minmax(120px,1fr)_64px_76px_76px_76px_96px_84px_32px] items-center gap-1.5">
+                      <input className="input h-9" value={r.label} placeholder={t("devis.measure.labelPlaceholder")} aria-label={t("devis.measure.label")} onChange={(e) => patchRow(i, { label: e.target.value })} />
+                      {(["count", "a", "b", "c"] as const).map((k) => (
+                        <input key={k} className="input num h-9 text-right" inputMode="decimal" value={r[k]} aria-label={t(`devis.measure.${k}`)} onChange={(e) => patchRow(i, { [k]: e.target.value })} />
+                      ))}
+                      <select className="input h-9 px-2 text-xs" value={r.minus ? "minus" : "plus"} aria-label={t("devis.measure.sign")} onChange={(e) => patchRow(i, { minus: e.target.value === "minus" })}>
+                        <option value="plus">{t("devis.measure.plus")}</option>
+                        <option value="minus">{t("devis.measure.minus")}</option>
+                      </select>
+                      <div className="num pr-1 text-right text-sm">{filled(r) ? fmtNum(measureRowValue(toRow(r)), 2) : "—"}</div>
+                      <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-bad" title={t("common.remove")} aria-label={t("common.remove")} onClick={() => setMeasureRows(measure.filter((_, j) => j !== i))}>
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <button type="button" className="btn-outline h-9" onClick={() => setMeasure([...measure, blankRow()])}>
+                <Plus className="h-4 w-4" />
+                {t("devis.measure.add")}
+              </button>
+              {measureRows.length > 0 && (
+                <span className="text-sm">
+                  {t("devis.measure.total")} <span className="num font-semibold">{fmtNum(measured, 2)} {form.unit}</span>
+                </span>
+              )}
+            </div>
+          </div>
         )}
         {!isText && (
           <div>
