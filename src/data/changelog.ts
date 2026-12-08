@@ -12,6 +12,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.11.0",
+    date: "2026-12-08",
+    title: "Un chantier se supprime",
+    items: [
+      "Dans la liste des chantiers, la corbeille au bout de chaque ligne supprime le chantier ; le même bouton se trouve dans son aperçu, à côté de « Modifier ». La suppression est réservée aux administrateurs de l'entreprise.",
+      "Avant de confirmer, la fenêtre montre ce que le chantier contient (lots, postes, devis, appels d'offres, documents, fichiers…) et demande de taper son nom : la suppression est définitive et emporte tout ce contenu.",
+      "Un chantier qui porte une facture émise, ou une facture reçue validée pour paiement, ne se supprime pas : ces pièces font partie de la comptabilité. La fenêtre propose alors de le passer en « Annulé ».",
+      "Les factures reçues pas encore validées ne sont pas supprimées avec le chantier : elles repassent « à attribuer ». Un chantier lié à un bien de Loge quitte la fiche du bien dans les dix minutes.",
+    ],
+  },
+  {
     version: "2.10.0",
     date: "2026-12-04",
     title: "Appels d'offres : la présentation des travaux se dicte",

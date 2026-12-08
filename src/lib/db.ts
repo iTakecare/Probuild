@@ -36,6 +36,17 @@ export async function uploadFile(orgId: string, projectId: string | null, folder
   return path;
 }
 
+/** Retire des fichiers du bucket, par paquets. Rend le nombre de fichiers qui n'ont pas pu être retirés. */
+export async function removeFiles(paths: string[]): Promise<number> {
+  let left = 0;
+  for (let i = 0; i < paths.length; i += 100) {
+    const batch = paths.slice(i, i + 100);
+    const { error } = await supabase.storage.from(FILES_BUCKET).remove(batch);
+    if (error) left += batch.length;
+  }
+  return left;
+}
+
 /** Lien temporaire (1 h) vers un fichier du bucket. */
 export async function fileUrl(path: string, seconds = 3600): Promise<string> {
   const { data, error } = await supabase.storage.from(FILES_BUCKET).createSignedUrl(path, seconds);

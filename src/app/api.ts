@@ -5,7 +5,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
-import { run } from "@/lib/db";
+import { removeFiles, run } from "@/lib/db";
 import type { Item, Lot, Membership, Organization, Partner, PriceRegion, PriceWorkType, Profile, Project, ProjectMember, ProjectTotals, Task, Trade } from "@/domain/types";
 
 // ----- Chantiers -----
@@ -31,6 +31,32 @@ export function useSaveProject() {
       qc.invalidateQueries({ queryKey: ["projects", p.org_id] });
       qc.invalidateQueries({ queryKey: ["project", p.id] });
     },
+  });
+}
+
+/** Ce que la suppression d'un chantier emporte, et ce qui l'empêche (administrateur). */
+export interface ProjectDeleteSummary {
+  name: string;
+  loge: boolean;
+  blockers: Record<string, number>;
+  counts: Record<string, number>;
+}
+export const useProjectDeleteSummary = (projectId: string) =>
+  useQuery({ queryKey: ["project_delete_summary", projectId], staleTime: 0, gcTime: 0, queryFn: () => run<ProjectDeleteSummary>(supabase.rpc("project_delete_summary", { p_project: projectId })) });
+
+/** Supprime un chantier (confirmé par son nom), puis retire ses fichiers du stockage. */
+export function useDeleteProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ project, name }: { project: Project; name: string }) => {
+      const out = await run<{ files: string[] }>(supabase.rpc("project_delete", { p_project: project.id, p_name: name }));
+      // Le chantier n'existe plus : un fichier resté en stockage n'est plus atteignable, cela n'annule rien.
+      await removeFiles(out.files ?? []).catch(() => undefined);
+    },
+    // Tableau de bord, finances, planning… : toutes les listes de l'entreprise se relisent. La fiche du chantier
+    // supprimé et le résumé de sa suppression, eux, ne sont pas relus : l'écran les quitte.
+    onSuccess: (_out, { project }) =>
+      qc.invalidateQueries({ predicate: (q) => !((q.queryKey[0] === "project" || q.queryKey[0] === "project_delete_summary") && q.queryKey[1] === project.id) }),
   });
 }
 

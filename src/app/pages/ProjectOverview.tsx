@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Pencil } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Pencil, Trash2 } from "lucide-react";
 import { t } from "@/i18n";
 import { useOrg } from "@/app/org";
 import { useItems, useLots, usePartners, usePriceRegions, usePriceWorkTypes, useProjectAudit, useProjectTotals, useTrades } from "@/app/api";
@@ -7,6 +8,7 @@ import { fmtDate, fmtDateTime, fmtEur, fmtNum, fmtPct } from "@/lib/format";
 import { itemTitle, type Project } from "@/domain/types";
 import { Badge, Card, ErrorNote, Modal, Spinner, Stat } from "@/components/ui";
 import { ProjectForm } from "@/app/pages/ProjectForm";
+import { ProjectDeleteModal } from "@/app/pages/ProjectDeleteModal";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -24,8 +26,10 @@ const label = (key: string, raw: string | null) => {
 };
 
 export function ProjectOverview({ project }: { project: Project }) {
-  const { canEdit, canSeeCosts } = useOrg();
+  const { canEdit, canSeeCosts, isAdmin } = useOrg();
+  const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const totals = useProjectTotals(project.org_id);
   const lots = useLots(project.id);
   const items = useItems(project.id);
@@ -63,10 +67,17 @@ export function ProjectOverview({ project }: { project: Project }) {
           className="lg:col-span-1"
           actions={
             canEdit && (
-              <button type="button" className="btn-ghost h-8 px-2 text-xs" onClick={() => setEditing(true)}>
-                <Pencil className="h-3.5 w-3.5" />
-                {t("common.edit")}
-              </button>
+              <span className="flex items-center gap-1">
+                <button type="button" className="btn-ghost h-8 px-2 text-xs" onClick={() => setEditing(true)}>
+                  <Pencil className="h-3.5 w-3.5" />
+                  {t("common.edit")}
+                </button>
+                {isAdmin && (
+                  <button type="button" className="btn-ghost h-8 px-2 text-xs text-muted hover:bg-bad/10 hover:text-bad" title={t("projects.delete.action")} aria-label={t("projects.delete.action")} onClick={() => setDeleting(true)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </span>
             )
           }
         >
@@ -168,6 +179,7 @@ export function ProjectOverview({ project }: { project: Project }) {
       <Modal open={editing} onClose={() => setEditing(false)} title={t("projects.overview.editProject")} wide>
         <ProjectForm project={project} onSaved={() => setEditing(false)} onCancel={() => setEditing(false)} />
       </Modal>
+      {deleting && <ProjectDeleteModal project={project} onClose={() => setDeleting(false)} onDeleted={() => navigate("/app/chantiers", { replace: true })} />}
     </div>
   );
 }
