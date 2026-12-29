@@ -405,7 +405,7 @@ export function ImportPanel({ project }: { project: Project }) {
                 {counts.estimate > 0 && (
                   <button type="button" className="btn-ghost h-7 px-2 text-xs" onClick={() => setStep({ ...step, rows: step.rows.map((r) => (r.skip ? r : keepEstimate(r))) })}>
                     <Check className="h-3.5 w-3.5" />
-                    {t("devis.import.keepEstimates", { n: counts.estimate })}
+                    {counts.estimate === 1 ? t("devis.import.keepEstimatesOne") : t("devis.import.keepEstimates", { n: counts.estimate })}
                   </button>
                 )}
               </div>
