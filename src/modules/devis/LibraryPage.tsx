@@ -119,7 +119,7 @@ function LibraryItems() {
       const grid = await readGrid(file);
       const { headerRow, mapping } = detectHeader(grid);
       if (headerRow < 0) throw new Error("header");
-      const rows = toImportRows(grid, headerRow, mapping).map((r) => ({ code: r.ref, label: r.label, unit: r.unit || "pce", base_price: r.unit_price ?? 0, category: r.lot, spec_description: r.description }));
+      const rows = toImportRows(grid, headerRow, mapping, { exactTotals: false }).map((r) => ({ code: r.ref, label: r.label, unit: r.unit || "pce", base_price: r.unit_price ?? 0, category: r.lot, spec_description: r.description }));
       setIncoming({ fileName: file.name, plan: planLibraryImport(rows, all), updatePrices: false });
     } catch (e) {
       const code = e instanceof Error ? e.message : "";

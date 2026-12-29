@@ -103,6 +103,15 @@ export interface ImportRow {
   library_item_id: Id | null;
   /** Ligne écartée par l'utilisateur */
   skip?: boolean;
+  /**
+   * D'où vient `unit_price` quand ce n'est pas le fichier importé : « estimate » = proposé par l'assistant, à vérifier
+   * (n'entre dans le devis que retenu ou corrigé) ; « said » = dit dans les notes ; « manual » = saisi dans l'aperçu.
+   */
+  price_source?: "estimate" | "said" | "manual";
+  /** Poste rédigé par l'assistant depuis des notes de visite */
+  drafted?: boolean;
+  /** Poste que les notes ne citent pas, proposé par l'assistant : décoché tant que l'utilisateur ne le reprend pas */
+  suggested?: boolean;
 }
 
 export interface QuoteImport {

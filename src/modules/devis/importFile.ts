@@ -4,6 +4,8 @@
  * Rend une grille de texte ; la correspondance des colonnes et les contrôles sont faits par `toImportRows`.
  */
 import { parseNumber } from "./calc";
+import { QUOTE_HEADER, decimalsOf, reconcileTotal } from "./quoteTable";
+import { normalizeUnit, rowIssues } from "./quoteDraft";
 import type { ImportRow } from "./types";
 
 export type Grid = string[][];
@@ -156,7 +158,7 @@ export async function readGrid(file: File): Promise<Grid> {
 
 // ----- Correspondance des colonnes -----
 
-export const FIELDS = ["ref", "label", "unit", "quantity", "unit_price", "lot", "description"] as const;
+export const FIELDS = ["ref", "label", "unit", "quantity", "unit_price", "total", "lot", "description"] as const;
 export type Field = (typeof FIELDS)[number];
 export type Mapping = Partial<Record<Field, number>>;
 
@@ -175,6 +177,7 @@ const HEADERS: Record<Field, string[]> = {
   unit: ["unite", "un", "u", "eenheid", "unit", "nature"],
   quantity: ["quantite", "qte", "qt", "q", "quantites", "metre", "hoeveelheid", "quantity", "qty"],
   unit_price: ["prix unitaire", "p u", "pu", "pu htva", "prix unit", "prix", "eenheidsprijs", "unit price", "price"],
+  total: ["total", "total htva", "total ht", "prix total", "montant", "montant htva", "montant ht", "somme", "totaal", "bedrag", "amount"],
   lot: ["lot", "chapitre", "titre", "section", "categorie"],
   description: ["cahier des charges", "descriptif", "description", "remarque", "remarques", "commentaire", "specification", "detail"],
 };
@@ -192,10 +195,11 @@ export function guessMapping(header: string[]): Mapping {
   const cells = header.map(plain);
   const mapping: Mapping = {};
   const used = new Set<number>();
-  for (const field of ["ref", "unit", "quantity", "unit_price", "lot", "label", "description"] as Field[]) {
+  // Le total de ligne est cherché avant le prix unitaire (« Prix total » n'est pas un prix unitaire), et au mot près.
+  for (const field of ["ref", "unit", "quantity", "total", "unit_price", "lot", "label", "description"] as Field[]) {
     let found = -1;
     for (const word of HEADERS[field]) {
-      found = cells.findIndex((c, i) => !used.has(i) && (c === word || c.startsWith(`${word} `)));
+      found = cells.findIndex((c, i) => !used.has(i) && (c === word || (field !== "total" && c.startsWith(`${word} `))));
       if (found >= 0) break;
     }
     if (found >= 0) {
@@ -208,38 +212,49 @@ export function guessMapping(header: string[]): Mapping {
 
 // ----- Lignes de métré et contrôles (§ 3.5 : quantité manquante, unité incohérente, poste sans description) -----
 
-const UNITS = new Set(["m", "m²", "m³", "mct", "ml", "mc", "pce", "pc", "p", "st", "u", "h", "j", "kg", "t", "l", "ff", "fft", "ft", "forfait", "ens", "sog", "pg", "qp", "qf", "vh", "tp"]);
-export const normalizeUnit = (raw: string) => {
-  const u = raw.trim().toLowerCase().replace(/\.$/, "");
-  if (u === "m2" || u === "m^2") return "m²";
-  if (u === "m3" || u === "m^3") return "m³";
-  return u;
-};
+export { normalizeUnit };
 
-export function toImportRows(grid: Grid, headerRow: number, mapping: Mapping): ImportRow[] {
+/** Grille d'un devis PDF reconnu à ses colonnes de chiffres (quoteTable.ts) : ses colonnes sont sûres, rien n'est à choisir. */
+export const isQuoteGrid = (grid: Grid) => grid[0] === QUOTE_HEADER;
+
+/**
+ * `exactTotals` (par défaut) : quand la colonne du total de ligne est connue, la quantité ou le prix affichés arrondis
+ * sont retrouvés d'après ce total, pour que le devis importé fasse le même montant que le document. À couper pour une
+ * liste de prix, où le prix affiché est celui qu'on veut garder.
+ */
+export function toImportRows(grid: Grid, headerRow: number, mapping: Mapping, { exactTotals = true }: { exactTotals?: boolean } = {}): ImportRow[] {
   const at = (row: string[], f: Field) => (mapping[f] === undefined ? "" : (row[mapping[f]!] ?? "").trim());
   const rows: ImportRow[] = [];
   let currentLot = "";
   for (const row of grid.slice(headerRow + 1)) {
     const label = at(row, "label");
     if (!label) continue;
-    const quantity = parseNumber(at(row, "quantity"));
+    let quantity = parseNumber(at(row, "quantity"));
     const unit = normalizeUnit(at(row, "unit"));
-    const unitPrice = parseNumber(at(row, "unit_price"));
+    let unitPrice = parseNumber(at(row, "unit_price"));
+    const total = parseNumber(at(row, "total"));
     const lotCell = at(row, "lot");
     if (lotCell) currentLot = lotCell;
     // Sans colonne « lot » : une ligne sans quantité, ni unité, ni prix est un titre de chapitre.
-    if (mapping.lot === undefined && quantity === null && !unit && unitPrice === null) {
+    if (mapping.lot === undefined && quantity === null && !unit && unitPrice === null && total === null) {
       currentLot = [at(row, "ref"), label].filter(Boolean).join(" ");
       continue;
     }
     const description = at(row, "description");
-    const issues: string[] = [];
-    if (quantity === null || quantity === 0) issues.push("quantity");
-    if (!unit) issues.push("unit");
-    else if (!UNITS.has(unit)) issues.push("oddUnit");
+    let unreconciled = false;
+    if (exactTotals && total !== null) {
+      const r = reconcileTotal(quantity, unitPrice, total, decimalsOf(at(row, "quantity")), mapping.unit_price === undefined ? 2 : decimalsOf(at(row, "unit_price")));
+      quantity = r.quantity;
+      unitPrice = r.unit_price;
+      unreconciled = !r.ok;
+    }
+    const issues = rowIssues({ quantity, unit });
+    if (unreconciled) issues.push("total");
     if (mapping.description !== undefined && !description) issues.push("description");
     rows.push({ ref: at(row, "ref"), label, unit: unit || "pce", quantity, unit_price: unitPrice, description, lot: currentLot, issues, library_item_id: null });
   }
+  // « Sans description » n'a de sens que dans un cahier des charges : si la plupart des postes n'en ont pas, la colonne
+  // ne porte que quelques précisions et son absence n'est pas une anomalie.
+  if (rows.filter((r) => r.description).length < rows.length / 2) for (const r of rows) r.issues = r.issues.filter((i) => i !== "description");
   return rows;
 }

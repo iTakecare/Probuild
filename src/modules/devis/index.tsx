@@ -15,7 +15,7 @@ const SECTIONS = [
   { path: "import", labelKey: "devis.sections.import" },
 ];
 
-/** Onglet « Devis » de la fiche chantier : structure chiffrée, versions de devis, import d'un métré. */
+/** Onglet « Devis » de la fiche chantier : structure chiffrée, versions de devis, import d'un métré ou devis dicté. */
 function DevisTab({ project }: ProjectTabProps) {
   const base = `/app/chantiers/${project.id}/devis`;
   return (

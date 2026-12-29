@@ -1,50 +1,19 @@
 /**
- * Lecture d'un métré en PDF (PDF contenant du texte, pas une image numérisée).
+ * Lecture d'un métré ou d'un devis en PDF (PDF contenant du texte, pas une image numérisée).
  * Les textes d'une page sont regroupés en lignes par leur hauteur, puis rangés en colonnes d'après la ligne
  * d'en-tête : chaque cellule va dans la colonne d'en-tête qu'elle recouvre le plus.
+ * Sans en-tête complet (un devis sorti d'un tableur ne nomme souvent que « Quantité · Prix unitaire · Total »),
+ * les postes sont reconnus à leurs colonnes de chiffres : voir quoteTable.ts.
  */
 import { guessMapping, type Grid } from "./importFile";
+import { pageLines, quoteGrid, type Cell, type PdfText } from "./quoteTable";
 
-export interface PdfText {
-  str: string;
-  x: number;
-  y: number;
-  w: number;
-}
-interface Cell {
-  text: string;
-  x0: number;
-  x1: number;
-}
-
-/** Écart horizontal (en points) au-delà duquel deux textes d'une même ligne sont deux cellules. */
-const GAP = 7;
-
-function pageLines(items: PdfText[]): Cell[][] {
-  const sorted = items.filter((i) => i.str.trim() !== "").sort((a, b) => b.y - a.y || a.x - b.x);
-  const lines: PdfText[][] = [];
-  for (const it of sorted) {
-    const last = lines[lines.length - 1];
-    if (last && Math.abs(last[0].y - it.y) <= 2.5) last.push(it);
-    else lines.push([it]);
-  }
-  return lines.map((line) => {
-    const cells: Cell[] = [];
-    for (const it of line.sort((a, b) => a.x - b.x)) {
-      const prev = cells[cells.length - 1];
-      const gap = prev ? it.x - prev.x1 : Infinity;
-      if (prev && gap < GAP) {
-        prev.text += (gap > 0.8 && !prev.text.endsWith(" ") ? " " : "") + it.str;
-        prev.x1 = it.x + it.w;
-      } else cells.push({ text: it.str, x0: it.x, x1: it.x + it.w });
-    }
-    return cells;
-  });
-}
+export type { PdfText };
 
 /** Grille de texte à partir des textes positionnés de chaque page. */
 export function pdfGrid(pages: PdfText[][]): Grid {
-  const lines = pages.flatMap(pageLines);
+  const all = pages.flatMap((items, page) => pageLines(items, page));
+  const lines: Cell[][] = all.map((l) => l.cells);
   let header = -1;
   for (let i = 0; i < Math.min(lines.length, 60); i++) {
     const m = guessMapping(lines[i].map((c) => c.text));
@@ -53,8 +22,9 @@ export function pdfGrid(pages: PdfText[][]): Grid {
       break;
     }
   }
-  // Pas d'en-tête reconnu : on rend les cellules telles quelles, l'utilisateur choisira les colonnes.
-  if (header < 0) return lines.map((l) => l.map((c) => c.text.trim()));
+  // Pas d'en-tête complet : un devis se reconnaît à ses colonnes de chiffres. À défaut, on rend les cellules telles
+  // quelles et l'utilisateur choisit les colonnes.
+  if (header < 0) return quoteGrid(all) ?? lines.map((l) => l.map((c) => c.text.trim()));
 
   const cols = lines[header];
   const lows = cols.map((c, i) => (i === 0 ? -Infinity : (cols[i - 1].x1 + c.x0) / 2));
@@ -104,7 +74,7 @@ export async function parsePdf(buffer: ArrayBuffer): Promise<Grid> {
   const pages: PdfText[][] = [];
   for (let p = 1; p <= Math.min(doc.numPages, 60); p++) {
     const content = await (await doc.getPage(p)).getTextContent();
-    pages.push(content.items.flatMap((it) => ("str" in it ? [{ str: it.str, x: Number(it.transform[4]), y: Number(it.transform[5]), w: Number(it.width) }] : [])));
+    pages.push(content.items.flatMap((it) => ("str" in it ? [{ str: it.str, x: Number(it.transform[4]), y: Number(it.transform[5]), w: Number(it.width), font: it.fontName }] : [])));
   }
   const grid = pdfGrid(pages);
   if (grid.length < 2) throw new Error("scanned");

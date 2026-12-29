@@ -12,6 +12,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.12.0",
+    date: "2026-12-29",
+    title: "Devis : dicté depuis vos notes de visite, ou repris d'un PDF",
+    items: [
+      "Dans un chantier, « Devis » puis « Importer ou dicter » : dictez ou tapez vos notes de visite (pièces, travaux, dimensions, matériaux). L'assistant en fait des postes rangés par lot, que vous contrôlez ligne par ligne. Rien n'entre dans le devis avant « Créer les postes ».",
+      "Chaque ligne dit d'où vient son prix : votre bibliothèque de prix d'abord ; à défaut, une estimation de l'assistant, marquée « à vérifier », qui n'entre dans le devis que si vous la retenez ou la corrigez (sinon le poste est créé sans prix) ; sinon « à chiffrer ». Un compteur en tête d'aperçu donne le nombre de lignes de chaque sorte.",
+      "Les quantités viennent de ce que vous dites : une dimension absente laisse la quantité vide, et une quantité calculée par l'assistant est signalée. Les postes que vos notes ne citent pas mais que les travaux appellent (protection des sols, évacuation, nettoyage…) arrivent à part, décochés.",
+      "Le brouillon se corrige en une phrase, dictée ou tapée (« passe la faïence à 1,20 m et ajoute la peinture du plafond »), ou ligne par ligne avec le crayon : libellé, lot, quantité, unité, prix, description.",
+      "Un devis en PDF se dépose tel quel : ses postes sont lus avec leur lot, leur unité, leur quantité et leur prix, sans colonnes à désigner, même quand le tableau n'a pas d'en-tête complet et que les libellés tiennent sur plusieurs lignes. Les quantités et les prix arrondis à l'affichage sont retrouvés d'après le total de chaque ligne : le devis importé fait le montant du document.",
+      "Dans un métré Excel ou collé, la colonne « Total » est reconnue et sert au même contrôle ; une ligne dont quantité × prix ne donne pas le total du document est signalée.",
+    ],
+  },
+  {
     version: "2.11.0",
     date: "2026-12-08",
     title: "Un chantier se supprime",

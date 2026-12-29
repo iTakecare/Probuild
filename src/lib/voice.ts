@@ -1,13 +1,15 @@
 /**
  * Assistant vocal : un message dicté (ou un enregistrement importé) est déposé dans le dossier « voix » du chantier,
  * transcrit sur le serveur puis mis au propre. L'original et sa transcription brute restent consultables.
+ * Le même service rédige le brouillon d'un devis à partir de notes de visite (askVoiceService, route « devis »).
  * Service : deploy/supabase/voice/server.mjs (route /voice/v1/ de l'API).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiKey, apiUrl, supabase } from "./supabase";
 import { run, uploadFile } from "./db";
 
-export type VoiceContext = "tender_presentation";
+/** À quoi sert le message : présentation d'un appel d'offres, ou notes de visite (et consignes) pour un devis. */
+export type VoiceContext = "tender_presentation" | "quote_notes";
 
 export interface VoiceNote {
   id: string;
@@ -55,18 +57,55 @@ export function recordingMime(): string {
 
 export const canRecord = () => typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
 
-async function call(body: Record<string, unknown>): Promise<VoiceNote> {
+/** Refus du service, avec son motif quand il en donne un (« unconfigured », « capped ») et le code HTTP. */
+export class VoiceServiceError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Appel d'une route du service, avec le jeton de l'utilisateur. */
+export async function askVoiceService<T>(route: "dicter" | "devis", body: Record<string, unknown>): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("Connexion requise.");
-  const r = await fetch(`${apiUrl}/voice/v1/dicter`, {
+  const r = await fetch(`${apiUrl}/voice/v1/${route}`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, apikey: apiKey, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
   const payload = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(payload?.error ?? payload?.message ?? `Assistant vocal indisponible (${r.status}).`);
-  return payload as VoiceNote;
+  if (!r.ok) throw new VoiceServiceError(payload?.error ?? payload?.message ?? `Assistant vocal indisponible (${r.status}).`, r.status, payload?.code);
+  return payload as T;
+}
+
+const call = (body: Record<string, unknown>) => askVoiceService<VoiceNote>("dicter", body);
+
+/** État du service : `redaction` = l'assistant de rédaction est branché ; `devis` absent = service d'avant la rédaction des devis. */
+export interface VoiceHealth {
+  redaction: boolean;
+  devis?: boolean;
+}
+
+/** Ce que le service sait faire sur ce serveur (null : il ne répond pas). */
+export function useVoiceService() {
+  return useQuery({
+    queryKey: ["voice", "sante"],
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+    queryFn: async (): Promise<VoiceHealth | null> => {
+      try {
+        const r = await fetch(`${apiUrl}/voice/v1/sante`, { headers: { apikey: apiKey } });
+        return r.ok ? ((await r.json()) as VoiceHealth) : null;
+      } catch {
+        return null;
+      }
+    },
+  });
 }
 
 export interface DictateInput {

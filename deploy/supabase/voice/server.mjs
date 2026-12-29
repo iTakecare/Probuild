@@ -1,9 +1,12 @@
 // =============================================================================
-//  buildflow-voice — assistant vocal : un message dicté devient un texte clair, l'original est gardé.
+//  buildflow-voice — assistant vocal : un message dicté devient un texte clair, l'original est gardé ; des notes de
+//  visite deviennent le brouillon d'un devis.
 //
 //  Routes (derrière Kong : /voice/v1/…) :
 //    POST /dicter   { path, context, tender_id?, mime_type?, file_size?, duration_seconds?, hint? }  nouveau message
 //                   { id }                                                                          reprise d'un message
+//    POST /devis    { project_id, notes }                          notes de visite → postes proposés (rien n'est écrit)
+//                   { project_id, notes?, draft, instruction }     brouillon + consigne → ce qui change
 //    GET  /sante    contrôle de vie
 //
 //  Chaîne : le navigateur dépose l'enregistrement dans le bucket « chantiers » (dossier voix), puis appelle /dicter.
@@ -11,11 +14,16 @@
 //  puis demande à la passerelle IA du studio de mettre la transcription au propre. Sans jeton de passerelle, ou
 //  plafond atteint, le texte rendu est la transcription brute.
 //
+//  /devis ne lit que le chantier et la bibliothèque de prix (libellés, unités, catégories : pas les prix) et n'écrit
+//  rien : il rend une proposition, que l'utilisateur contrôle dans l'aperçu d'import avant de créer les postes. Les
+//  règles de cette proposition (bibliothèque, estimation, quantité non dite, suggestion) sont dans devis.mjs.
+//
 //  Droits : chaque requête porte le jeton de l'utilisateur, transmis tel quel au stockage et à PostgREST. La RLS
 //  décide donc seule de ce qu'il peut lire et écrire ; le service n'a aucune clé de service.
 //  Aucune dépendance : Node 24 seul.
 // =============================================================================
 import { createServer } from "node:http";
+import { DRAFT_SCHEMA, DRAFT_SYSTEM, MAX_INSTRUCTION, MAX_NOTES, REVISE_SCHEMA, REVISE_SYSTEM, cleanChanges, cleanDraft, cleanLines, draftMessage, numbersIn, parseJson, reviseMessage, shortlist } from "./devis.mjs";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const REST_URL = (process.env.REST_URL ?? "http://buildflow-rest:3000").replace(/\/$/, "");
@@ -51,6 +59,23 @@ const CONTEXTS = {
       "pas de formule d'appel ni de politesse, pas de signature, pas de mise en forme autre que les tirets.\n\n" +
       "Réponds uniquement par le texte mis au propre.",
   },
+  // Notes de visite dictées pour un devis (ou consigne de correction d'un brouillon) : le texte rendu est relu par
+  // l'utilisateur, puis envoyé à /devis.
+  quote_notes: {
+    purpose: "notes-visite-devis",
+    system:
+      "Tu mets au propre ce qu'un entrepreneur général belge du bâtiment dicte pour préparer un devis : ses notes de " +
+      "visite d'un chantier, ou une consigne de correction d'un devis en cours. Le message a été transcrit " +
+      "automatiquement.\n\n" +
+      "Notes de visite : rends une liste à tirets, un ouvrage par ligne, dans l'ordre du message, en regroupant par " +
+      "pièce ou par corps de métier quand le message le fait. Garde tels quels tous les faits dits : pièces, " +
+      "quantités, dimensions, matériaux, marques, prix, ce qui est compris ou non. Consigne de correction (« passe " +
+      "la faïence à un mètre vingt », « ajoute la peinture du plafond ») : rends-la simplement en phrases claires.\n\n" +
+      "N'invente rien, ne calcule rien, n'ajoute aucun travail, aucune quantité ni aucun prix qui n'a pas été dit. " +
+      "Corrige ce que la transcription a manifestement déformé (termes de métier). Pas de titre, pas de formule de " +
+      "politesse, pas de mise en forme autre que les tirets.\n\n" +
+      "Réponds uniquement par le texte mis au propre.",
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -62,18 +87,20 @@ function send(res, status, body) {
 }
 
 class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code) {
     super(message);
     this.status = status;
+    // Motif lisible par l'écran : « unconfigured », « capped ».
+    this.code = code;
   }
 }
 
-async function readJson(req) {
+async function readJson(req, max = 20000) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 20000) throw new HttpError(413, "Requête trop longue.");
+    if (size > max) throw new HttpError(413, "Requête trop longue.");
     chunks.push(chunk);
   }
   try {
@@ -233,16 +260,98 @@ async function dictate(req, res) {
   send(res, 200, await patch({ status: clean ? "done" : "raw", transcript, text: clean ?? transcript, error: "" }));
 }
 
+// ---------------------------------------------------------------------------
+// Brouillon de devis : notes de visite → postes proposés
+// ---------------------------------------------------------------------------
+/** Réponse du modèle selon un schéma ; redemandée en JSON libre si ce modèle refuse la sortie structurée. */
+async function askJson({ purpose, system, schema, content }, structured = true) {
+  let r;
+  try {
+    r = await fetch(AI_GATEWAY_URL, {
+      method: "POST",
+      headers: { authorization: `Bearer ${AI_GATEWAY_TOKEN}`, "content-type": "application/json" },
+      signal: AbortSignal.timeout(170000),
+      body: JSON.stringify({
+        purpose,
+        model: AI_MODEL,
+        max_tokens: 8000,
+        system: system + (structured ? "" : `\n\nRéponds uniquement par un objet JSON conforme à ce schéma :\n${JSON.stringify(schema)}`),
+        messages: [{ role: "user", content }],
+        ...(structured ? { output_config: { format: { type: "json_schema", schema } } } : {}),
+      }),
+    });
+  } catch {
+    throw new HttpError(502, "L'assistant de rédaction ne répond pas. Réessayez dans un instant.");
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (data?.capped) throw new HttpError(429, "Le plafond mensuel de l'assistant de rédaction est atteint : le devis se saisit ou s'importe comme d'habitude.", "capped");
+    const msg = String(data?.error?.message ?? data?.error ?? `HTTP ${r.status}`);
+    if (structured && r.status === 400 && /output_config|json_schema|format/i.test(msg)) return askJson({ purpose, system, schema, content }, false);
+    console.error(`passerelle IA (devis) : HTTP ${r.status} ${msg.slice(0, 200)}`);
+    throw new HttpError(502, "L'assistant de rédaction est indisponible pour l'instant.");
+  }
+  const text = (data.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+  const parsed = parseJson(text);
+  if (!parsed || typeof parsed !== "object") {
+    // Réponse coupée (trop de postes) ou illisible : rien n'est rendu plutôt qu'un brouillon tronqué.
+    console.error(`passerelle IA (devis) : réponse illisible (${data.stop_reason ?? "?"})`);
+    throw new HttpError(502, data.stop_reason === "max_tokens" ? "Ces notes donnent trop de postes pour un seul passage : envoyez-les en deux fois." : "L'assistant a rendu une réponse illisible. Réessayez.");
+  }
+  return parsed;
+}
+
+async function draftQuote(req, res) {
+  const token = userToken(req);
+  const body = await readJson(req, 400000);
+  const projectId = String(body.project_id ?? "");
+  if (!UUID_RE.test(projectId)) throw new HttpError(400, "Chantier invalide.");
+  const notes = String(body.notes ?? "").replace(/\r/g, "").trim().slice(0, MAX_NOTES);
+  const instruction = String(body.instruction ?? "").replace(/\r/g, "").trim().slice(0, MAX_INSTRUCTION);
+  const revising = body.draft !== undefined;
+  const draft = revising ? cleanDraft(body.draft) : [];
+  if (revising ? !instruction || !draft.length : notes.length < 10) throw new HttpError(400, revising ? "Indiquez ce qu'il faut corriger." : "Décrivez les travaux en quelques mots au moins.");
+
+  // Le chantier, lu avec le jeton de l'utilisateur : la RLS dit s'il y a accès.
+  const projects = await rest(`/projects?id=eq.${projectId}&select=id,org_id,name,city,address`, token);
+  const project = projects?.[0];
+  if (!project) throw new HttpError(404, "Chantier introuvable.");
+  // Même droit que l'import d'un métré. Si la fonction n'est pas joignable, la RLS tranchera à la création des postes.
+  const allowed = await rest("/rpc/can_edit_costs", token, { method: "POST", body: { p_org: project.org_id } }).catch(() => null);
+  if (allowed === false) throw new HttpError(403, "La rédaction d'un devis est réservée aux personnes qui gèrent les prix du chantier.");
+  if (!AI_GATEWAY_TOKEN) throw new HttpError(503, "L'assistant de rédaction n'est pas configuré sur ce serveur : le devis se saisit ou s'importe comme d'habitude.", "unconfigured");
+
+  const library = (await rest(`/library_items?org_id=eq.${project.org_id}&active=eq.true&select=id,label,unit,category&order=category.asc,label.asc&limit=3000`, token).catch(() => [])) ?? [];
+  const list = shortlist(revising ? `${instruction}\n${notes}` : notes, library);
+  const about = { chantier: project.name ?? "", adresse: [project.address, project.city].filter(Boolean).join(", ") };
+  const known = numbersIn(`${notes}\n${instruction}`);
+
+  if (!revising) {
+    const answer = await askJson({ purpose: "devis-notes-visite", system: DRAFT_SYSTEM, schema: DRAFT_SCHEMA, content: draftMessage({ about, list, notes }) });
+    const lines = cleanLines(answer.postes, list, known);
+    if (!lines.length) throw new HttpError(422, "Aucun poste n'a pu être tiré de ces notes : décrivez les travaux à réaliser.");
+    return send(res, 200, { lines, changes: [], remarks: String(answer.remarques ?? "").trim().slice(0, 600), library: { sent: list.length, total: library.length } });
+  }
+  const answer = await askJson({ purpose: "devis-correction", system: REVISE_SYSTEM, schema: REVISE_SCHEMA, content: reviseMessage({ about, list, notes, draft, instruction }) });
+  send(res, 200, {
+    lines: cleanLines(answer.ajouts, list, known, { allowSuggestions: false }),
+    changes: cleanChanges(answer.modifications, draft.length, known),
+    remarks: String(answer.remarques ?? "").trim().slice(0, 600),
+    library: { sent: list.length, total: library.length },
+  });
+}
+
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://x");
     const route = url.pathname.replace(/\/+$/, "") || "/";
-    if (req.method === "GET" && route === "/sante") return send(res, 200, { ok: true, redaction: !!AI_GATEWAY_TOKEN });
+    if (req.method === "GET" && route === "/sante") return send(res, 200, { ok: true, redaction: !!AI_GATEWAY_TOKEN, devis: !!AI_GATEWAY_TOKEN });
     if (req.method === "POST" && route === "/dicter") return await dictate(req, res);
+    if (req.method === "POST" && route === "/devis") return await draftQuote(req, res);
     send(res, 404, { error: "Route inconnue." });
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
     if (status >= 500) console.error(e);
-    if (!res.headersSent) send(res, status, { error: e instanceof HttpError ? e.message : "Erreur du service vocal." });
+    if (!res.headersSent) send(res, status, { error: e instanceof HttpError ? e.message : "Erreur du service vocal.", ...(e instanceof HttpError && e.code ? { code: e.code } : {}) });
   }
 }).listen(PORT, () => console.log(`buildflow-voice à l'écoute sur ${PORT} (rédaction ${AI_GATEWAY_TOKEN ? "active" : "inactive"})`));
